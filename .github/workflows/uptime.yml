@@ -2,7 +2,7 @@
 # the repository variable CLOUD_URL is set. GitHub may run schedules late, and stops them after 60 days without a commit.
 name: Uptime
 on:
-  schedule: [{ cron: "7,37 * * * *" }]
+  schedule: [{ cron: "7 */2 * * *" }] # 372 of the 2,000 free minutes a month; Azure asks every 30 minutes
   workflow_dispatch:
 permissions: { contents: read }
 jobs:

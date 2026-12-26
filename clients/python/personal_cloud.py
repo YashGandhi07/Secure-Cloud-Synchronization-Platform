@@ -202,7 +202,7 @@ class Cloud:
     def _pull(self, wait: int) -> int:
         count = 0
         while True:
-            r = self._call("GET", f"/v1/sync/{self.app}?since={self._get('cursor') or 0}&wait={wait}", timeout=wait + 30)
+            r = self._call("GET", f"/v1/sync/{self.app}?since={self._get('cursor') or 0}&wait={wait}", timeout=wait + 10)
             if (restored := r.get("restored_at")) and restored != self._get("restored"):
                 if int(self._get("cursor") or 0):
                     self._server_went_back(restored)

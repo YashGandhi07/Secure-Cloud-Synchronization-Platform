@@ -48,10 +48,18 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def device(n, folder):
+    """The first device of an account uses the session accounts.py prepared: the server allows 20 sign-ins in 15 minutes."""
     c = Cloud(URL, "northflint", folder)
-    assert c.sign_in(email(n), derive("password", n))
+    if n in prepared:
+        prepared.remove(n)
+        c._set("refresh", derive("refresh", n))
+    else:
+        assert c.sign_in(email(n), derive("password", n))
     c.allow_sync("synthetic")
     return c
+
+
+prepared = set(range(6))
 
 
 def test_two_devices_edit_offline_and_agree(tmp_path):
@@ -116,6 +124,20 @@ while True:
 
 def test_many_devices_mostly_offline_with_lost_replies(tmp_path):
     print("", storm([device(3, tmp_path / str(n)) for n in range(5)], 200, seed=int(time.time())))
+
+
+def test_silent_waiting_is_always_answered(tmp_path):
+    """A third of quiet connections used to die on the way home; the gateway's keep-alives prevent it. See deploy/Caddyfile."""
+    d, answers = device(2, tmp_path / "w"), []
+    d.sync()
+    since = d._get("cursor")
+    d._call("GET", "/v1/me")
+
+    def wait():
+        answers.append(http("GET", f"{URL}/v1/sync/northflint?since={since}&wait=12", token=d.access)[0])
+    threads = [threading.Thread(target=wait) for _ in range(40)]
+    [t.start() for t in threads], [t.join() for t in threads]
+    assert answers == [200] * 40
 
 
 def test_people_are_separated(tmp_path):
