@@ -1,0 +1,16 @@
+# Watches the server from GitHub's network. A failed run makes GitHub email the repository's owner. It does nothing until
+# the repository variable CLOUD_URL is set. GitHub may run schedules late, and stops them after 60 days without a commit.
+name: Uptime
+on:
+  schedule: [{ cron: "7,37 * * * *" }]
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  look:
+    if: vars.CLOUD_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: python3 scripts/uptime.py "$URL"
+        env: { URL: "${{ vars.CLOUD_URL }}" }
