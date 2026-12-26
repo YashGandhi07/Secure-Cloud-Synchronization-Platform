@@ -1,0 +1,104 @@
+"""Two real devices, one account: proves synchronisation between machines on different networks.
+
+Copy this file and clients/python/personal_cloud.py into one folder on each device (Mac, Windows or Linux, Python 3.10+,
+nothing to install). Use a test account, not the administrator's.
+
+    First device:   python device-test.py https://SERVER EMAIL one
+    Second device:  python device-test.py https://SERVER EMAIL two
+
+They find each other through the server. Each asks for the password, edits the same item while offline, and prints PASS
+or FAIL with measured times. The two device clocks aren't compared: the time is a round trip on one clock, halved."""
+import getpass
+import hashlib
+import os
+import platform
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "clients/python"))
+from personal_cloud import Cloud
+
+
+def wait(cloud, name, wanted, seconds=600):
+    end = time.monotonic() + seconds
+    while not wanted(cloud.get(name)):
+        if time.monotonic() > end:
+            sys.exit(f"FAIL: '{name}' never arrived from the other device")
+        cloud.sync(wait=20)
+    return cloud.get(name)
+
+
+def main(url: str, email: str, me: str) -> None:
+    other = {"one": "two", "two": "one"}[me]
+    folder = Path(tempfile.mkdtemp(prefix="cloud-device-test-"))
+    cloud = Cloud(url, "northflint", folder)
+    password = os.environ.pop("DEVICE_TEST_PASSWORD", None) or getpass.getpass("Password: ")
+    if not cloud.sign_in(email, password, device=f"device test {me}"):
+        sys.exit("Use an account without a second factor.")
+    cloud.allow_sync("device-test")
+    cloud.sync()
+    if me == "one":                                              # a fresh run, whatever an earlier one left behind
+        for name in cloud.names():
+            cloud.delete(name)
+        run = os.urandom(4).hex()
+        cloud.put("run", run)
+        cloud.sync()
+        print("Waiting for the second device ...", flush=True)
+    else:
+        run = wait(cloud, "run", bool)
+    print("this device:", platform.system(), platform.machine(), flush=True)
+    cloud.put(f"hello {me}", {"run": run, "system": platform.system(), "host": hashlib.sha256(platform.node().encode()).hexdigest()[:8]})
+    cloud.sync()
+    peer = wait(cloud, f"hello {other}", lambda v: v and v["run"] == run)
+    same = peer["host"] == hashlib.sha256(platform.node().encode()).hexdigest()[:8]
+    print("other device:", peer["system"], "(WARNING: the same computer)" if same else "(a different computer)", flush=True)
+
+    trips = []
+    for n in range(10):
+        if me == "one":
+            started = time.monotonic()
+            cloud.put("ping", {"run": run, "n": n})
+            cloud.sync()
+            wait(cloud, "pong", lambda v, n=n: v and v["run"] == run and v["n"] >= n)
+            trips.append(time.monotonic() - started)
+        else:
+            wait(cloud, "ping", lambda v, n=n: v and v["run"] == run and v["n"] >= n)
+            cloud.put("pong", {"run": run, "n": n})
+            cloud.sync()
+
+    if me == "one":
+        cloud.put("shared", {"run": run, "title": "x"})
+        cloud.sync()
+    wait(cloud, "shared", lambda v: v and v["run"] == run)
+    cloud.put(f"ready {me}", run)
+    cloud.sync()
+    wait(cloud, f"ready {other}", lambda v: v == run)
+    cloud.put("shared", {**cloud.get("shared"), f"offline edit {me}": 1})      # neither has told the other: a true conflict
+    data = os.urandom(3_000_000)
+    (folder / "file").write_bytes(data)
+    cloud.put_file(f"file {me}", folder / "file")
+    cloud.put(f"sum {me}", {"run": run, "sha256": hashlib.sha256(data).hexdigest()})
+    time.sleep(3)
+    cloud.sync()
+    both = wait(cloud, "shared", lambda v: "offline edit one" in v and "offline edit two" in v)
+    digest = wait(cloud, f"sum {other}", lambda v: v and v["run"] == run)["sha256"]
+    wait(cloud, f"file {other}", bool)
+    cloud.get_file(f"file {other}", folder / "theirs")
+    if hashlib.sha256((folder / "theirs").read_bytes()).hexdigest() != digest:
+        sys.exit("FAIL: the other device's file is different")
+    cloud.put(f"done {me}", run)
+    cloud.sync()
+    wait(cloud, f"done {other}", lambda v: v == run)
+    if trips:
+        one_way = sorted(t / 2 for t in trips)
+        print(f"device to device: median {one_way[len(one_way) // 2]:.2f} s, worst {one_way[-1]:.2f} s of {len(one_way)}")
+    print("both offline edits kept:", {k: v for k, v in both.items() if k != "run"})
+    print("PASS" if not same else "PASS, but both ends ran on one computer")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 4 or sys.argv[3] not in ("one", "two"):
+        sys.exit(__doc__)
+    main(*sys.argv[1:])
