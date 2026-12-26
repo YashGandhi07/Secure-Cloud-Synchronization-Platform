@@ -9,7 +9,7 @@ kit=$HOME/Desktop/device-test url=$(.tools/bin/terraform -chdir=infra output -ra
 program=$(base64 < tests/live/accounts.py | tr -d '\n')
 echo "Making a throwaway account ..."
 echo 'echo "$B" | base64 -d | dc exec -T -e SEED="$SEED" worker python - make 1' | scripts/vm.sh "B=$program" "SEED=$seed" >/dev/null
-trap 'echo "Removing the account ..."; scripts/remove-test-accounts.sh; rm -f "$kit/account.json"' EXIT
+trap 'echo "Removing the account ..."; scripts/remove-test-accounts.sh; rm -r "$kit"' EXIT
 mkdir "$kit"; cp scripts/device-test.py clients/python/personal_cloud.py "$kit/"
 python3 - "$url" "$seed" > "$kit/account.json" <<'P'
 import hashlib, json, sys

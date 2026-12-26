@@ -17,7 +17,7 @@
 - The database runs on the server that faces the internet. Whoever takes over that server as root has the data and, through its identity, the keys. The worker connects as the database's superuser.
 - The immutability policy isn't locked: the owner of the subscription can remove it, the server can't.
 - SSH listens on the server, but the network blocks port 22, and nobody holds its key.
-- **Alerts don't reach you by email yet.** Incidents show only in the portal until the outside check is switched on ([operations](OPERATIONS.md)). Azure's budget emails are set up separately.
+- Alerts by email say only that something is wrong; the details are in the portal. They come from the outside check ([operations](OPERATIONS.md)), up to about 40 minutes late. Azure's budget emails are separate.
 - Accounts, metadata and all synced content are readable by whoever controls the server. No connected application encrypts on the device today; the server supports one that does (`sync_mode = 'encrypted'`).
 - The row-level policies trust the API to say who is asking. They stop mistakes in queries, not an attacker who runs code inside the API.
 - The student account that owns the subscription controls everything. Its own two-factor sign-in is the most important protection.
@@ -34,6 +34,6 @@ Checked on the deployed server on 26 December 2026. Registration stays closed un
 - [x] Isolation, forged tokens, administrator routes, closed ports, all from the internet
 - [x] Restore drills, IntegrityCore (27 of 27 copies correct), and a full restore onto an empty database server
 - [x] A five-minute load test within the CPU credits. *Hours or days: not done*
-- [ ] An outside check that notices a dead server. *Built and tested locally; needs the owner's approval to switch on*
+- [x] An outside check that notices a dead server: stopped the gateway, the alert opened. *The owner still has to confirm that the email arrived*
 - [x] Export, second factor, replay of a stolen session, and deletion, with a made-up account on the live server
 - [ ] A privacy notice, and a second person trying it

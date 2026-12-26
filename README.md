@@ -15,8 +15,8 @@ scripts/dev.sh down
 | `scripts/test.sh` | Lint and 64 API tests against a real PostgreSQL |
 | `scripts/e2e.sh` | 16 tests of a throwaway copy of the whole stack: killed database, client and API, lost replies, and a server restored from an older backup |
 | `scripts/test-deploy.sh` | 23 checks of the real server script: releases, rollback, crash, and moving the database to another server |
-| `tests/live/` | 12 tests over the internet, and `crash.py`, which crashes the real server while a device writes |
-| `scripts/device-test.py` | Two real devices, one account: PASS or FAIL |
+| `tests/live/` | 13 tests over the internet, and `crash.py`, which crashes the real server while a device writes |
+| `scripts/two-devices.sh` | Two real devices, one account: PASS or FAIL |
 | `scripts/uptime.py URL` | The live server, from outside |
 | `scripts/load.py` | Load test that also checks no acknowledged change was lost |
 | `scripts/azure-inspect.py` | What the signed-in Azure subscription allows; read-only |

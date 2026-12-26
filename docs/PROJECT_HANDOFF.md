@@ -6,7 +6,7 @@ Last updated 26 December 2026. Written so you can learn the system and explain i
 
 Running on Azure for private use: see the [completion report](DEPLOYMENT_REPORT.md) for what was verified where, what was never run and what is blocked. NORTHFLINT and IntegrityCore are connected. LYRA isn't, by your decision, and nothing in it was changed.
 
-Everything is committed here, on this Mac only; nothing was pushed. The change in the IntegrityCore repository (`integritycore/cloud.py`, its tests, small edits to `cli.py`, `report.py` and the README) isn't committed.
+Everything is committed and pushed to the private repository `YashGandhi07/personal-cloud`, where the tests run on every push.
 
 ## Running it yourself
 
@@ -47,6 +47,9 @@ Try it: run two Python clients, stop the stack, edit the same item in both, star
 | Nothing would have noticed a dead alerting process | Ask of every monitor: who watches it? |
 | A refused cost query also hid the list of resources | One failing source shouldn't take the others with it |
 | A test script reported failure after passing | Check the exit code, not only the output |
+| Some waiting requests got no answer, and the server's log was clean | "Answered" and "received" are different facts. Give each request an id, then look at the connection itself |
+| The first repair of that changed nothing | Repeat the measurement that showed the fault before believing the fix |
+| The deployment test passed on the Mac and failed on Linux | Run it where it will really run |
 | Azure listed the database as available and then had no capacity | "Offered" isn't "available"; keep a second plan |
 
 ## Questions to be ready for
@@ -60,7 +63,7 @@ Try it: run two Python clients, stop the stack, edit the same item in both, star
 - *What if a reply is lost?* The device sends again. The server sees the same content at the next version and answers "applied".
 - *What does it cost, and what stops it?* About US$4 a month expected, not yet confirmed by a bill. The student spending limit stops it; budgets only warn.
 - *What would you do next?* A second server, an outside review, and a long load test. In that order, because one machine is the largest risk.
-- *Is it production-ready?* No: one server, no outside review, at most five minutes of load, no alert emails yet.
+- *Is it production-ready?* No: one server, no outside review, at most five minutes of load.
 
 ## What is yours
 
@@ -80,9 +83,9 @@ Be honest about how it was made: it was built with an AI assistant from your req
 
 ## Left for you
 
-1. Administrator: `scripts/account-code.sh EMAIL`, then the password and second factor in the portal. Keep the recovery codes.
-2. Keep a copy of the secret `platform-env` away from Azure. Without it, backups can't be read.
-3. Delete the made-up accounts: `scripts/remove-test-accounts.sh`.
+1. Look for the alert email of 26 December, about 18:18, in the Guelph mailbox (also in junk).
+2. Administrator: `scripts/account-code.sh EMAIL`, then the password and second factor in the portal. Keep the recovery codes.
+3. The recovery secret is in this Mac's keychain. Put it in your password manager too: `scripts/recovery-secret.sh copy`, then `verify`.
 4. Check the credit on 27 and 28 December ([how](AZURE_PLAN.md)).
-5. Test two of your own devices: `scripts/device-test.py`.
-6. Decide on the outside check, a private GitHub repository, and committing the change in IntegrityCore.
+5. Test two of your own devices: `scripts/two-devices.sh`.
+6. Decide whether GitHub may deploy to Azure. Not needed: releases from this Mac work.

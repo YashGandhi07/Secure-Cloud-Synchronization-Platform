@@ -49,7 +49,7 @@ Files are split into pieces of at most 4 MB, named by their hash and referenced 
 
 One region, one server: an outage of either stops sync, while applications keep working offline. A person has at most 2,000 items per application and 200 MB of files. Growing means a larger VM first, then several API servers behind a load balancer (the API keeps no state in memory except request counts), then PostgreSQL high availability. None of that is free or tested.
 
-Load over the internet against the Azure server, 26 December 2026: 40 devices writing while 60 waited gave 59 writes and 59 reads a second for 40 s. 95% of writes took under 160 ms, the slowest 1.9 s. The API then used about 85% of one core, so **this is near the limit of this server**. No acknowledged change was lost. In that run 14 of 169 waiting requests got no answer; the server logged no fault, and 587 further ones, 347 of them under a similar load, were all answered. The cause is not known; clients retry.
+Load over the internet against the Azure server, 26 December 2026: 40 devices writing while 60 waited gave 59 writes and 59 reads a second for 40 s. 95% of writes took under 160 ms, the slowest 1.9 s. The API then used about 85% of one core, so **this is near the limit of this server**. No acknowledged change was lost. In that run 14 of 169 waiting requests got no answer, because quiet connections died on the way. The gateway now sends keep-alives every 2 s; two repeats under the same load answered all 449, at 61 and 63 writes a second.
 
 Five minutes at a third of that rate (20 writing, 30 waiting): 10,113 writes, 95% under 65 ms, none lost, all 629 waiting requests answered, processor 26% on average, memory 59%.
 

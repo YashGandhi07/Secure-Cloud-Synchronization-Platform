@@ -31,13 +31,13 @@ Microsoft's public prices in US dollars, 730 hours a month. The owner's portal l
 
 At list price that is about US$0.70 a day, so 48 hours can use at most about US$1.40 and 14 days about US$10. The credit would last about 4.7 months. With the free amounts it is about US$0.13 a day. Keeping backups for 14 to 30 days costs cents.
 
-**Measured:** six hours after creation the portal showed C$143 of C$143 and December costs of $0.00. That proves little: the figures can be a day late.
+**Measured:** on the evening of 26 December the portal showed C$143 of C$143 and December costs of C$0.01. That proves little: the figures can be a day late.
 
 **Check on 27 and 28 December**, at portal.azure.com, Education, Overview (it shows Canadian dollars): about C$0.20 a day is as expected. Above C$0.50 a day, the free amounts aren't being applied. Then stop, and consider a smaller disk or switching the server off when unused.
 
-## Optional: the outside check
+## The outside check
 
-`uptime_monitor = true` adds a Logic App, its schedule and request, an alert rule and an email address, and registers `Microsoft.Logic` and `Microsoft.Insights`. Every half hour makes 2,976 actions in a 31-day month. By Microsoft's price list the first 4,000 actions and 10 alert rules a month cost nothing. Expected: $0. **Not created; needs approval.**
+Created on 26 December 2026 with the owner's approval. `uptime_monitor = true` adds a Logic App, its schedule and request, an alert rule and an email address, and registers `Microsoft.Logic` and `Microsoft.Insights`. Every half hour makes 2,976 actions in a 31-day month. By Microsoft's price list the first 4,000 actions and 10 alert rules a month cost nothing. Expected: $0. GitHub's own check every two hours uses about 370 of the 2,000 free minutes a month of a private repository.
 
 ## Guards
 

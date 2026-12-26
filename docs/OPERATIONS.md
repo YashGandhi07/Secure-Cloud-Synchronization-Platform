@@ -50,14 +50,18 @@ The worker raises all alerts, so nothing on the server can report that the serve
 | Way | State |
 |---|---|
 | `python3 scripts/uptime.py https://SERVER` by hand; also checks the certificate | Works |
-| `infra/uptime.tf`: Azure asks every 30 minutes and emails the alert address when it fails. Within the free amounts by Microsoft's price list. Set `uptime_monitor = true` and apply | Plan checked: five resources, two free provider registrations. **Not created** |
-| `.github/workflows/uptime.yml`: GitHub asks every 30 minutes; a failed run emails you. Independent of Azure. Set the repository variable `CLOUD_URL` | Checked by a linter. **Never run**: no GitHub repository yet |
+| `infra/uptime.tf`: Azure asks every 30 minutes and emails the alert address when it fails. Within the free amounts by Microsoft's price list. On with `uptime_monitor = true` | Running. Tested by stopping the gateway: the alert opened |
+| `.github/workflows/uptime.yml`: GitHub asks every two hours; a failed run emails you. Independent of Azure. On while the repository variable `CLOUD_URL` is set | Running; first run passed |
 
 Expect up to about 40 minutes until an email. When the student credit ends, the Azure check stops together with the server.
 
 ## Two real devices
 
-Copy `scripts/device-test.py` and `clients/python/personal_cloud.py` into one folder on each device and follow the instructions at the top of the script. Make a test account with `scripts/account-code.sh EMAIL person`. It ends in PASS or FAIL.
+Run `scripts/two-devices.sh`. It makes a throwaway account and the folder `device-test` on your desktop, and takes the part of the first device. Copy the folder to the second computer (Windows, Mac or Linux with Python 3.10 or newer; best on another network, such as a phone's hotspot) and run `python device-test.py` in it. Both end in PASS or FAIL, and the account is removed.
+
+## The recovery secret
+
+Without the secret `platform-env` no backup can be read, and it lives in Azure together with them. `scripts/recovery-secret.sh save` keeps a copy in this Mac's keychain and `check` compares it with Azure. `copy` puts it on the clipboard for your password manager; `verify` then checks what you stored there. Repeat after any change of keys.
 
 ## Moving to managed PostgreSQL
 
