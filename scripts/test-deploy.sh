@@ -4,7 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 work=$(cd "$(mktemp -d)" && pwd -P) p=pc-deploy-$$
-cleanup() { local code=$?; set +e; docker ps -aq --filter "label=com.docker.compose.project=$p" | xargs docker rm -f >/dev/null 2>&1; docker rm -f $p-db >/dev/null 2>&1; docker volume ls -q --filter "label=com.docker.compose.project=$p" | xargs docker volume rm >/dev/null 2>&1; docker network ls -q --filter "label=com.docker.compose.project=$p" | xargs docker network rm >/dev/null 2>&1; docker network rm $p-move >/dev/null 2>&1; docker rmi personal-cloud/platform:t1 personal-cloud/platform:t2-broken personal-cloud/platform:t3 >/dev/null 2>&1; rm -rf "$work"; exit $code; }
+cleanup() { local code=$?; set +e; docker ps -aq --filter "label=com.docker.compose.project=$p" | xargs docker rm -f >/dev/null 2>&1; docker rm -f $p-db >/dev/null 2>&1; docker volume ls -q --filter "label=com.docker.compose.project=$p" | xargs docker volume rm >/dev/null 2>&1; docker network ls -q --filter "label=com.docker.compose.project=$p" | xargs docker network rm >/dev/null 2>&1; docker network rm $p-move >/dev/null 2>&1; docker rmi personal-cloud/platform:t1 personal-cloud/platform:t2-broken personal-cloud/platform:t3 >/dev/null 2>&1; wipe run root; rm -rf "$work"; exit $code; }
+wipe() { docker run --rm -v "$work:/w" -w /w postgres:17-alpine rm -rf "$@"; }    # made by root in a container
 trap cleanup EXIT
 mkdir -p "$work/blobs" "$work/bin" "$work/etc" "$work/root"
 host=host.docker.internal bind=127.0.0.1; [ "$(uname)" = Linux ] && host=172.17.0.1 bind=172.17.0.1    # how containers reach this computer
@@ -51,7 +52,7 @@ check "good release replaces it" on t3 "$(sum t3)"
 check "and serves" serving t3
 check "manual rollback" on rollback
 check "serves the previous version" serving t1
-docker ps -q --filter "label=com.docker.compose.project=$p" | xargs docker kill >/dev/null; rm -rf "$work/run"
+docker ps -q --filter "label=com.docker.compose.project=$p" | xargs docker kill >/dev/null; wipe run
 check "comes back after a crash and reboot" on start
 check "with the same version" serving t1
 history=$(docker exec $p-db-1 psql -U pcadmin platform -Atc "select string_agg(version || ':' || status, ' ' order by id) from deployments")
