@@ -1,0 +1,75 @@
+# The platform as it runs on the server. Only the gateway publishes a port. Settings come from the environment.
+name: personal-cloud
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+services:
+  setup:
+    image: ${PLATFORM_IMAGE:-personal-cloud/platform:dev}
+    command: ["sh", "-c", "python -m app.provision && python -m app.migrate"]
+    environment: { PLATFORM_ADMIN_URL: "${ADMIN_URL}", PLATFORM_OWNER_URL: "${OWNER_URL}", PLATFORM_ROLE_PASSWORDS: "${ROLE_PASSWORDS}" }
+    networks: [data]
+  api:
+    <<: *hardening
+    image: ${PLATFORM_IMAGE:-personal-cloud/platform:dev}
+    depends_on: { setup: { condition: service_completed_successfully } }
+    environment: &api
+      PLATFORM_ENV: ${PLATFORM_ENV:-development}
+      PLATFORM_ISSUER: ${PLATFORM_ISSUER}
+      PLATFORM_DATABASE_URL: ${API_URL}
+      PLATFORM_SIGNING_KEY: ${SIGNING_KEY}
+      PLATFORM_DATA_KEY: ${DATA_KEY}
+      PLATFORM_HMAC_KEY: ${HMAC_KEY}
+      PLATFORM_TRUST_GATEWAY: "true"
+      PLATFORM_OBJECT_STORE: ${OBJECT_STORE:-/objects}
+      PLATFORM_SMTP_HOST: ${SMTP_HOST:-}
+      PLATFORM_SMTP_PORT: ${SMTP_PORT:-587}
+      PLATFORM_SMTP_USER: ${SMTP_USER:-}
+      PLATFORM_SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      PLATFORM_SMTP_TLS: ${SMTP_TLS:-true}
+      PLATFORM_MAIL_FROM: ${MAIL_FROM:-}
+    volumes: ["objects:/objects"]
+    tmpfs: [/tmp]
+    mem_limit: 256m
+    networks: [front, data]
+    healthcheck: { test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"], interval: 15s, timeout: 5s, retries: 4, start_period: 20s }
+  worker:
+    <<: *hardening
+    image: ${PLATFORM_IMAGE:-personal-cloud/platform:dev}
+    command: ["python", "-m", "app.worker"]
+    depends_on: { api: { condition: service_healthy } }
+    environment:
+      <<: *api
+      PLATFORM_OWNER_URL: ${OWNER_URL}
+      PLATFORM_BACKUP_KEY: ${BACKUP_KEY}
+      PLATFORM_BACKUP_DATABASES: ${BACKUP_DATABASES:-platform,northflint,integritycore}
+      PLATFORM_BACKUP_HOURS: ${BACKUP_HOURS:-24}
+      PLATFORM_DRILL_HOURS: ${DRILL_HOURS:-168}
+      PLATFORM_BACKUP_KEEP: ${BACKUP_KEEP:-14}
+      PLATFORM_BACKUP_CONTAINER_URL: ${BACKUP_CONTAINER_URL:-}
+      PLATFORM_ALERT_TO: ${ALERT_TO:-}
+      PLATFORM_HOST_NAME: ${HOST_NAME:-local-docker}
+      PLATFORM_AZURE_SUBSCRIPTION: ${AZURE_SUBSCRIPTION:-}
+      PLATFORM_MONTHLY_BUDGET: ${MONTHLY_BUDGET:-0}
+    volumes: ["objects:/objects", "backups:/backups"]
+    tmpfs: [/tmp]
+    mem_limit: 256m
+    networks: [front, data]
+  gateway:
+    <<: *hardening
+    image: caddy:2-alpine
+    depends_on: { api: { condition: service_healthy } }
+    cap_add: [NET_BIND_SERVICE]
+    environment: { SITE: "${SITE:-:80}", ADMIN_CIDRS: "${ADMIN_CIDRS:-private_ranges}" }
+    ports: ["${GATEWAY_BIND:-127.0.0.1:8090}:80"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    tmpfs: [/config, /tmp]
+    mem_limit: 96m
+    networks: [front]
+networks:
+  front: {}
+  data: {}
+volumes: { objects: {}, backups: {}, caddy: {} }

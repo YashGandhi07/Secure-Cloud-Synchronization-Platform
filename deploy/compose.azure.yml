@@ -1,0 +1,4 @@
+# Added on the Azure VM: HTTPS on the public address. PostgreSQL is the managed server on the private network.
+services:
+  gateway:
+    ports: !override ["80:80", "443:443"]
