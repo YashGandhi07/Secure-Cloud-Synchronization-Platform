@@ -117,6 +117,7 @@ def postgres(url: str, *command: str, stdin: bytes | None = None) -> bytes:
 def fingerprint(conn) -> dict:
     """Rows and a content hash for every table, so a drill compares data rather than trusting an exit code."""
     conn.execute("set local timezone = 'UTC'")
+    conn.execute("set local extra_float_digits = 3")              # Supabase's default would hide differences in the last digits
     out, names = {}, conn.execute("select 'cloud', tablename from pg_tables where schemaname = 'cloud' order by 2").fetchall()
     for schema, table in [*names, *(("auth", t) for t in AUTH)]:
         out[f"{schema}.{table}"] = list(conn.execute(sql.SQL("select count(*), coalesce(sum(('x' || left(md5(jsonb_strip_nulls(to_jsonb(t))::text), 15))::bit(60)::bigint::numeric), 0)::text from {} t")
@@ -268,9 +269,12 @@ def main() -> None:
         ok = True
     except Exception as e:
         ok, report = False, {"detail": f"{type(e).__name__}: {e}"[:300]}
+    print("ok" if ok else "FAILED", report.get("file", ""), report["detail"], flush=True)
     if os.environ.get("API_URL"):
-        api("POST", "/v1/backup/done", {"kind": a.what, "started_at": started, "ok": ok, **report})
-    print("ok" if ok else "FAILED", report.get("file", ""), report["detail"])
+        try:
+            api("POST", "/v1/backup/done", {"kind": a.what, "started_at": started, "ok": ok, **report})
+        except OSError as e:
+            sys.exit(f"the portal couldn't be told: {e}")
     sys.exit(not ok)
 
 
