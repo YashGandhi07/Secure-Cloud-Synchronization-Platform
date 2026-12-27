@@ -1,75 +1,64 @@
-# Operations and recovery
+# Operations
 
-Locally: `scripts/dev.sh compose ...` and `scripts/dev.sh manage ...`. On the server there is no SSH; a script goes in through Azure:
+## Every week, five minutes
 
-```bash
-export PATH="$PWD/.tools/az/bin:$PATH"                          # after: az login
-echo 'dc ps; free -m' | scripts/vm.sh                           # dc is docker compose for the running release
-scripts/account-code.sh you@example.org                         # set or reset the administrator's password
-scripts/account-code.sh you@example.org lost-second-factor      # the same, and turn the second factor off
-scripts/account-code.sh friend@example.org person               # an ordinary account, while registration is closed
-echo 'dc exec -T worker python -m app.backup drill platform' | scripts/vm.sh
-```
+1. `.venv/bin/python portal/serve.py`, open http://127.0.0.1:8099. Overview, Incidents, Limits.
+2. GitHub, Actions: the last runs of "Watch" are green.
+3. Once a month: `scripts/mac-backup.sh`, and copy `~/PersonalCloud-Backups` to a disk you unplug.
 
-Azure can run such a script again if the server restarts while it runs. Don't send one that mustn't happen twice.
+## What watches what
 
-To release, set `GROUP`, `VM` and `RELEASES` from `terraform output`, then `scripts/azure-deploy.sh deploy VERSION`. If your home address changes, the portal answers 404: put the new one in `ADMIN_CIDRS` in `/etc/personal-cloud/settings` on the server and in `infra/environments/prod.tfvars`, apply, and run `pcloud-deploy start` on the server.
-
-| Situation | What to do | Tried on Azure |
+| Watcher | Notices | Tells |
 |---|---|---|
-| PostgreSQL dies | Nothing: it restarts and replays its log. Clients retry | Yes; two requests failed |
-| All containers die | Nothing | Yes, 3 s |
-| Server resets | Nothing | Yes, 45 s |
-| Bad release | Automatic. By hand: `scripts/azure-deploy.sh rollback`. **Migrations aren't undone** | By hand: yes, 18 s away. Automatic: locally |
-| Data damaged, server fine | Fetch a backup, restore it under a new name, compare, then rename the databases with the API stopped. Devices send what is missing | Restore yes; the swap locally, by `scripts/e2e.sh` |
-| Server lost | See below | Restore yes, new VM no |
-| Lost second factor | A recovery code, or `scripts/account-code.sh EMAIL lost-second-factor` | Recovery code yes; the script's command locally |
-| Leaked platform secrets | Raising `secrets_version` makes new ones, **including the data and backup keys**: old files and backups then can't be read. Copy the old secret first. Re-encryption isn't built | No |
+| **Inside:** `cloud.watch()`, each minute | Slow or stuck database, connections, 80% of a limit, refused sign-ins to machines and administration, repeated errors, failing sync on devices, silent machines, old or failed backups | An incident in the portal |
+| **Inside:** `cloud.check_consistency()`, daily | Records and files that don't agree | An incident |
+| **Outside:** GitHub "Watch", every 2 hours | The project doesn't answer, monitoring inside has stopped, a critical incident is open, a backup is overdue | GitHub's email to you |
+| **Outside:** IntegrityCore, daily, from its own repository | Data that comes back different from the database, the storage or a restored backup | Its failed run, and a report in the portal |
 
-## Server lost
+The inside can't report its own death; that is what the outside is for. Between a failure and the email there can be two hours, sometimes more when GitHub is busy.
 
-At most an hour of changes is missing on the server. Devices notice that it came back from a backup and send what it lost, once people have signed in again. Only changes whose every device is also gone are lost.
+Service indicators: share of green "Watch" runs, 95th percentile of answers in `scripts/load.py`, hours since the last tested backup, open incidents. There is no promised availability.
 
-1. `terraform apply` makes a new server; deploy the last release. It creates empty databases.
-2. On it: `dc stop api worker`, then rename the empty one: `alter database platform rename to platform_empty`.
-3. In the worker's image: `python -m app.backup fetch NAME`, then `python -m app.backup restore FILE platform`, which also tells devices to compare. Names are in the `backups` container.
-4. `pcloud-deploy start`, which also sets the roles' permissions again. Run IntegrityCore.
+## When something is wrong
 
-**Keep a copy of the secret `platform-env` away from Azure**, for example in a password manager. Without `BACKUP_KEY` and `DATA_KEY`, backups and files can't be read. You must do this yourself; no copy exists yet.
-
-## Backups and monitoring
-
-Every hour each database is dumped, encrypted and copied to storage that refuses changes for 14 days; copies are deleted after 30. Once a day the stored copy is downloaded, restored and compared table by table. 24 stay on the server.
-
-Recorded every 15 to 60 seconds: processor, time withheld by Azure, memory, swap, disk, network, connections, database size, answer time, longest transaction, blocked sessions. An incident opens on: two failed checks, an unreachable database, a failed or overdue backup, disk over 85%, short memory, five busy minutes, a slow or stuck database, many connections, unusual sign-in failures, a replayed session, repeated errors, or cost. They appear in the portal; email needs a provider.
-
-## The check from outside
-
-The worker raises all alerts, so nothing on the server can report that the server, or the worker, is dead. `GET /v1/uptime` answers 503 when monitoring has been silent for five minutes or a critical incident is open. It says yes or no only, and ignores security incidents, because a stranger can cause those on purpose.
-
-| Way | State |
+| You see | Do |
 |---|---|
-| `python3 scripts/uptime.py https://SERVER` by hand; also checks the certificate | Works |
-| `infra/uptime.tf`: Azure asks every 30 minutes and emails the alert address when it fails. Within the free amounts by Microsoft's price list. On with `uptime_monitor = true` | Running. Tested by stopping the gateway: the alert opened |
-| `.github/workflows/uptime.yml`: GitHub asks every two hours; a failed run emails you. Independent of Azure. On while the repository variable `CLOUD_URL` is set | Running; first run passed |
+| "Watch" failed at `uptime.py` | https://status.supabase.com. Then the dashboard: is the project paused? Press Restore. Data stays |
+| Everything answers 402 or 5xx, or the database is read-only | A limit of the Free plan is reached: dashboard, Usage. Delete made-up data, or wait for the next month. Paying is your decision alone; nothing here does it |
+| Incident "There is no recent backup" | Actions, Watch, Run workflow. If it fails, its log names the reason |
+| Incident "The records and the stored files don't agree" | [DISASTER_RECOVERY.md](DISASTER_RECOVERY.md). Don't delete anything first |
+| "A machine stopped reporting" | Normal for a sleeping laptop. It closes by itself after a day |
+| Many refused credentials | Portal, Applications: revoke the one in question. Strangers trying don't matter |
+| A leaked key | `scripts/credentials.py REF` replaces the backup password, backup key and machine credentials. Supabase's secret key: dashboard, API keys, then deploy again |
+| A person lost the second factor | Their recovery code. Otherwise, after making sure it's them: dashboard, Authentication, Users, remove the factor |
+| A suspicious account | Portal, Accounts, Suspend. Works at once |
 
-Expect up to about 40 minutes until an email. When the student credit ends, the Azure check stops together with the server.
+## Releasing
+
+1. Branch, pull request, CI green, merge.
+2. From the Mac on `main`: `scripts/deploy.sh euvbdriwwzyowwziirxg`. Database first, then settings, then functions, then a health check.
+3. `.venv/bin/python -m pytest tests/live`, about 35 seconds.
+
+Deploy soon after merging a migration: the restore drill on GitHub uses `main` and refuses an archive with other migrations.
+
+There is no automatic way back. Functions: check out the earlier commit and deploy. Database: write a migration that undoes it.
+
+## The administrator
+
+There is none until you make one:
+
+1. Dashboard, Authentication, Users, Add user, with "Auto confirm". Choose the password yourself.
+2. SQL editor: `insert into cloud.admins (user_id) select id from auth.users where email = 'YOUR ADDRESS';`
+3. Start the portal and sign in. It asks you to set up a second factor and shows ten recovery codes. Keep them in your password manager.
 
 ## Two real devices
 
-Run `scripts/two-devices.sh`. It makes a throwaway account and the folder `device-test` on your desktop, and takes the part of the first device. Copy the folder to the second computer (Windows, Mac or Linux with Python 3.10 or newer; best on another network, such as a phone's hotspot) and run `python device-test.py` in it. Both end in PASS or FAIL, and the account is removed.
+`scripts/two-devices.sh` makes a throwaway account and a folder for the second computer; both ends say PASS or FAIL. With `--github`, a runner at GitHub is the second computer.
 
-## The recovery secret
+## Secrets
 
-Without the secret `platform-env` no backup can be read, and it lives in Azure together with them. `scripts/recovery-secret.sh save` keeps a copy in this Mac's keychain and `check` compares it with Azure. `copy` puts it on the clipboard for your password manager; `verify` then checks what you stored there. Repeat after any change of keys.
+`scripts/recovery-secret.sh copy` puts what is needed to read the backups on the clipboard for a minute, for your password manager; `verify` compares.
 
-## Moving to managed PostgreSQL
+## Outages that can't be avoided here
 
-Rehearsed by `scripts/test-deploy.sh` with a second server whose administrator isn't a superuser, as at Azure. Not yet done at Azure itself. Allow about 15 minutes of downtime; devices keep working offline.
-
-1. Set `managed_database = true` in `prod.tfvars`. Check the plan (server, DNS zone, link; nothing destroyed), its cost, then apply. If Azure answers `RegionalAllocationFailed`, there is still no capacity. The password is read from Key Vault, so no key changes.
-2. `dc exec -T worker python -m app.backup drill platform`, then `dc stop api worker`.
-3. Run `python -m app.move HOST` in the platform image, attached to both container networks, with `PLATFORM_OWNER_URL`, `PLATFORM_ROLE_PASSWORDS` and `MOVE_OPTIONS='?sslmode=verify-full&sslrootcert=/etc/ssl/certs/ca-certificates.crt'`. It copies every database, compares every row and only reads the old one.
-4. `pcloud-deploy compose down`, which keeps the old data. In the settings: `DB_HOST=HOST` and the same string as `DB_OPTIONS`, in single quotes. `pcloud-deploy start`.
-5. Run a drill and IntegrityCore. To go back before new changes arrive: `compose down`, `DB_HOST=db`, start.
-6. After a week, remove the volume `personal-cloud_pgdata`.
+Supabase pauses a project after a week without use (the two-hourly check prevents that, and GitHub stops schedules after 60 days without a commit). It has one region. It can change the Free plan. Applications keep working on each device meanwhile, but don't exchange anything.

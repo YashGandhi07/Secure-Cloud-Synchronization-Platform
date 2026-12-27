@@ -340,7 +340,7 @@ public actor Cloud {
                         pause = 1
                         _ = await signals.next()                                                    // an edit here, news from the server, or the timer in listen()
                     } catch {
-                        try? await Task.sleep(for: .seconds(pause))
+                        try? await Task.sleep(for: .seconds(pause * .random(in: 0.5...1)))                 // not all devices at the same moment
                         pause = min(60, pause * 2)
                     }
                 }

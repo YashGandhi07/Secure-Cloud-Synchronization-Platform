@@ -15,6 +15,7 @@ import base64
 import hashlib
 import json
 import os
+import random
 import secrets
 import socket
 import sqlite3
@@ -431,7 +432,7 @@ class Cloud:
                 except CloudError as e:
                     if not isinstance(e, Offline):
                         self._report("refused")
-                    self.stopping.wait(pause)
+                    self.stopping.wait(pause * random.uniform(0.5, 1))    # noqa: S311 - only so that not all devices return at the same moment
                     pause = min(60.0, pause * 2)
         t = threading.Thread(target=loop, daemon=True, name="cloud-sync")
         t.start()
@@ -494,7 +495,7 @@ class Cloud:
                     self.listening.clear()
                     if s:
                         s.close()
-                self.stopping.wait(pause)
+                self.stopping.wait(pause * random.uniform(0.5, 1))    # noqa: S311 - only so that not all devices return at the same moment
                 pause = min(60.0, pause * 2)
         threading.Thread(target=loop, daemon=True, name=f"cloud-listen-{id(self)}").start()
 
