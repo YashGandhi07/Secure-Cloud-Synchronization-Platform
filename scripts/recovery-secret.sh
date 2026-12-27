@@ -2,7 +2,7 @@
 # What is needed to read the backups, from this Mac's login keychain. Without it no archive can be opened.
 #   scripts/recovery-secret.sh copy [ACCOUNT]     to the clipboard for 60 seconds, to paste into your password manager
 #   scripts/recovery-secret.sh verify [ACCOUNT]   compares what you stored there (copy it from there first) with the keychain
-# ACCOUNT: supabase-backup-key (the default), or platform-env for the archives of the earlier Azure version (base64 of its secret).
+# ACCOUNT: supabase-backup-key (the default), azure-archive-key for the archives of the earlier Azure version, or platform-env for its stored files (base64 of its secret).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 item=personal-cloud-recovery account=${2:-supabase-backup-key}
