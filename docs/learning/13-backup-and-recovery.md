@@ -57,13 +57,13 @@ secrets, the keychain and your password manager.
 
 ## Questions
 
-1. RPO of 14 hours, and yet you say nothing is lost. How?
+1. RPO of 24 hours, and yet you say nothing is lost. How?
 2. Why does the restore refuse a target with other migrations?
 3. How often should one try a restore?
 
 <details><summary>Answers</summary>
 
-1. Two layers. The server alone may lack 14 hours; every device has its own data and sends the difference. The honest sentence includes both.
+1. Two layers. The server alone may lack 24 hours; every device has its own data and sends the difference. The honest sentence includes both.
 2. The columns may not match. Older data in a newer structure needs the migrations in between, and those run on data in the old structure.
 3. With every backup, if a machine does it. By hand, the whole way, at least once and after big changes.
 </details>
