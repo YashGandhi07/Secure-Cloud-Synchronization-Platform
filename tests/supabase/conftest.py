@@ -134,6 +134,15 @@ def owner():
 
 @pytest.fixture(autouse=True)
 def clean(owner):
+    for attempt in range(5):
+        try:
+            return empty(owner)
+        except psycopg.errors.DeadlockDetected:                  # emptying a table needs it alone, and the job of the minute reads several
+            if attempt == 4:
+                raise
+
+
+def empty(owner):
     owner.execute("delete from auth.users")
     owner.execute("""truncate cloud.security_events, cloud.audit_log, cloud.rate_limits, cloud.flags, cloud.app_credentials, cloud.sync_stats, cloud.sources, cloud.metrics, cloud.incidents, cloud.breaches, cloud.error_logs,
                      cloud.calls, cloud.request_stats, cloud.canaries, cloud.restored_canaries, cloud.backups, cloud.deployments, cloud.integrity_reports cascade""")
