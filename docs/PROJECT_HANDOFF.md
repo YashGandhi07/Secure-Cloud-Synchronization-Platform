@@ -1,33 +1,41 @@
 # Project handoff
 
-Last updated 26 December 2026. Written so you can learn the system and explain it.
+27 December 2026. Written so that you can learn the system, run it, and explain it. New here? [Lesson 1](learning/README.md).
 
 ## State
 
-Running on Azure for private use: see the [completion report](DEPLOYMENT_REPORT.md) for what was verified where, what was never run and what is blocked. NORTHFLINT and IntegrityCore are connected. LYRA isn't, by your decision, and nothing in it was changed.
+Live on Supabase's Free plan, private, no real users. What is verified, partial or missing: [the audit](FINAL_ENGINEERING_AUDIT.md). Major features are finished; what follows is learning, and small repairs.
 
-Everything is committed and pushed to the private repository `YashGandhi07/personal-cloud`, where the tests run on every push.
+## Left for you
 
-## Running it yourself
+1. Decide about deleting the Azure resources.
+2. Copy `~/PersonalCloud-Backups` to a disk you unplug, and the backup key to your password manager: `scripts/recovery-secret.sh copy`, then `verify`.
+3. Turn on two-factor sign-in for Supabase and GitHub.
+4. Make your administrator account ([how](OPERATIONS.md#the-administrator)).
+5. Optional: the daily integrity check ([how](INTEGRATIONS.md)); your own two devices (`scripts/two-devices.sh`).
+
+## Running it
 
 | When | Do |
 |---|---|
-| Weekly | Open the portal: Overview, Incidents, Data. Run `python3 scripts/uptime.py https://SERVER` |
-| Monthly | Azure portal, Education, Overview: credit. Run IntegrityCore's check. `scripts/test.sh` after rebuilding, to pick up updated base images, then release |
-| Something is wrong | The table in [operations](OPERATIONS.md) |
-| Your home address changes | The portal answers 404; operations says what to change |
+| Weekly | Portal: Overview, Incidents, Limits. GitHub: last runs of "Watch" |
+| Monthly | `scripts/mac-backup.sh`, copy to the disk. A commit or a manual run, so that GitHub's schedules stay on |
+| Something is wrong | [Operations](OPERATIONS.md), [recovery](DISASTER_RECOVERY.md) |
 
-## Reading order
+## Decisions
 
-1. `platform/migrations/0001_initial.sql`: the data model and who may see what.
-2. `platform/app/routes_apps.py`, `push` and `pull`: the heart of sync. Then `clients/python/personal_cloud.py`, `_receive` and `_push`: the other half.
-3. `platform/app/routes_auth.py`, `refresh`.
-4. `platform/app/backup.py`, `drill`.
-5. `deploy/server-deploy.sh`, `activate`.
-6. `infra/main.tf`.
-7. `tests/storm.py`: 60 lines that say what sync promises.
-
-Try it: run two Python clients, stop the stack, edit the same item in both, start it again, and watch the conflict in the portal's Sync page.
+| Decision | Instead of | Why |
+|---|---|---|
+| Supabase | the Azure machine | Free without an end date; still PostgreSQL |
+| Rules in the database | a server program | One place that everything passes through; no server to run |
+| Functions only, no open tables | tables with policies | Transactions and locks; a short list of doors. Policies stay underneath |
+| Versions and three-way merge | last write wins; CRDTs | No silent loss; server needn't read; enough for records |
+| A counter per person | one for everybody | Order where it's needed, no waiting elsewhere, can be split later |
+| Restore marker in each pull | version numbers alone | Numbers are used again after a restore |
+| Backups through GitHub and the Mac | paid backups | $0, two separate places |
+| Portal on the own computer | a public page | Free, and unreachable for strangers |
+| Three clients with the same logic | one core in Rust | Simple to use: one file each. The price is triple work, held together by common tests |
+| LYRA not connected | connecting it | Its promise is that data stays on the device |
 
 ## Defects found by testing, and what they teach
 
@@ -38,54 +46,21 @@ Try it: run two Python clients, stop the stack, edit the same item in both, star
 | A reply lost during token renewal looked like theft and signed the person out | Distributed systems must tell "lost" from "malicious" |
 | After sync was turned off and on, other devices never sent their data again | Cached knowledge about a server needs a way to become invalid |
 | The merge dropped an edit when the other side had deleted the field | Try every combination of edit, delete and unchanged |
-| Two security rules could be removed without a test failing | Passing tests say little until you have seen them fail |
-| FastAPI sent "saved" before the database had committed | Know what your framework does by default; test the order, not just the result |
+| FastAPI sent "saved" before the database had committed | Know what your framework does by default |
 | 110 requests failed while the processor was idle | Holding one resource while waiting for another can stop everybody |
 | Restoring failed on a server that had nothing yet | Rehearse the disaster itself, not only its parts |
 | After a restore, devices never sent back what the backup lacked | A backup that restores isn't yet a system that recovers |
-| Restoring crashed on a device that knew a file but never opened it | Test the disaster with several devices in different states |
-| Nothing would have noticed a dead alerting process | Ask of every monitor: who watches it? |
-| A refused cost query also hid the list of resources | One failing source shouldn't take the others with it |
-| A test script reported failure after passing | Check the exit code, not only the output |
-| Some waiting requests got no answer, and the server's log was clean | "Answered" and "received" are different facts. Give each request an id, then look at the connection itself |
+| Some waiting requests got no answer, and the server's log was clean | "Answered" and "received" are different facts |
 | The first repair of that changed nothing | Repeat the measurement that showed the fault before believing the fix |
-| The deployment test passed on the Mac and failed on Linux | Run it where it will really run |
-| Azure listed the database as available and then had no capacity | "Offered" isn't "available"; keep a second plan |
-
-## Questions to be ready for
-
-- *Why not last-write-wins?* It loses data silently, and device clocks can't be trusted.
-- *Why lock a row per person?* Sequence numbers are handed out before commit; without the lock a reader can skip a change.
-- *How can the administrator run it without reading data?* Policies in the database, and totals from one function. Whoever controls the server itself could still read it; only encryption on the device would prevent that.
-- *How do you know backups work?* Every day the off-server copy is restored and compared table by table, and a separate program checks data it invented itself.
-- *What happens if the server burns down?* A new one is built from code, the last hourly backup is restored, and devices send back what is newer. The parts are tested; a new virtual machine isn't.
-- *How does a device know the server went back in time?* Each pull carries the moment of the last restore. A version number alone can't tell, because numbers are used again.
-- *What if a reply is lost?* The device sends again. The server sees the same content at the next version and answers "applied".
-- *What does it cost, and what stops it?* About US$4 a month expected, not yet confirmed by a bill. The student spending limit stops it; budgets only warn.
-- *What would you do next?* A second server, an outside review, and a long load test. In that order, because one machine is the largest risk.
-- *Is it production-ready?* No: one server, no outside review, at most five minutes of load.
+| Counting requests made them wait for each other | Look for the one row that everybody writes |
+| Signing out failed when the session had already ended | "Already done" is success |
+| The consistency test failed only at GitHub, on files left by other tests | A test makes its own starting point |
+| Two rules of the client could be broken without any test failing | Passing tests say little until you have seen them fail |
+| A lock could be removed and "its" test stayed green, because the rate limiter locked, too | A test can pass for another reason than you think |
 
 ## What is yours
 
-Say what you decided and can explain. From this project: the requirement that devices work offline and that nothing syncs without consent; a hard budget of zero and never lifting the spending limit; approving PostgreSQL on the same server after Azure had no capacity, with its conditions (no public port, hourly off-server backups, tested recovery); keeping PersonalCloud, IntegrityCore and NORTHFLINT as separate repositories joined by an authenticated API; keeping LYRA out to protect its privacy promise.
+Say what you decided and can explain: that devices work offline and nothing syncs without consent; a budget of zero and never lifting the spending limit; PostgreSQL on the same machine when Azure had no capacity, with your
+conditions; the move to Supabase, and that Azure isn't deleted before everything is verified; separate repositories joined by an API; LYRA kept out.
 
-## Exercises
-
-Do these before an interview; each takes under an hour.
-
-1. In `routes_apps.py`, remove `for update` from the head row's query and run `scripts/test.sh`. Explain the failure, then put it back.
-2. Run `scripts/dev.sh up`, two Python clients, and `scripts/dev.sh compose stop api`. Edit one item in both, start the API, and predict the result before you look.
-3. Follow one request: find its `X-Trace-Id` in the API's log.
-4. Restore a backup under another name with `app.backup restore` and count its rows.
-5. Draw the system from memory, and mark what fails when each box dies.
-
-Be honest about how it was made: it was built with an AI assistant from your requirements. Claim the decisions you can explain and the parts you have read, changed and run.
-
-## Left for you
-
-1. Look for the alert email of 26 December, about 18:18, in the Guelph mailbox (also in junk).
-2. Administrator: `scripts/account-code.sh EMAIL`, then the password and second factor in the portal. Keep the recovery codes.
-3. The recovery secret is in this Mac's keychain. Put it in your password manager too: `scripts/recovery-secret.sh copy`, then `verify`.
-4. Check the credit on 27 and 28 December ([how](AZURE_PLAN.md)).
-5. Test two of your own devices: `scripts/two-devices.sh`.
-6. Decide whether GitHub may deploy to Azure. Not needed: releases from this Mac work.
+Be honest about how it was made: with an AI assistant, from your requirements. Claim the decisions you can explain and the parts you have read, changed and run. [Lesson 18](learning/18-system-design-interview.md) helps with the words.

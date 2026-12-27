@@ -101,7 +101,7 @@ def main() -> None:
                 lost += sum(there.get(i) != v and there.get(i, (0,))[0] <= v[0] for i, v in kept[n].items())
     print(f"{a.devices} devices of {a.people} people, {a.seconds:.0f} s, {'local' if a.local else 'live'}")
     for name, t in times.items():
-        q = statistics.quantiles(t, n=100)
+        q = statistics.quantiles(t, n=100, method="inclusive")
         print(f"{name}: {len(t) / a.seconds:.0f}/s, median {q[49]:.0f} ms, 95% {q[94]:.0f} ms, 99% {q[98]:.0f} ms, worst {max(t):.0f} ms")
     print("answers:", dict(answers), "\nacknowledged changes lost:", lost)
     sys.exit(bool(lost) or any(not k.endswith(" 200") for k in answers))

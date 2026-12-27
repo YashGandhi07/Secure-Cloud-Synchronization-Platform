@@ -63,6 +63,7 @@ Without a relation: `security_events`, `audit_log`, `error_logs`, `incidents`, `
 | Situation | What happens |
 |---|---|
 | Two devices of one person write | The second waits for the row in `sync_heads`. Isolation level `read committed` is enough, because every read that matters comes after the lock |
+| The same, seen from the rate limiter | Its row per person is locked during a request as well, so one person's requests run one after the other. The lock on `sync_heads` is the one that is meant; the order must not depend on the limiter |
 | Different people write | No common lock |
 | Withdrawing consent during a write | Same lock; whichever comes second sees the result of the first |
 | Uploads of one person | An advisory lock, so the quota is exact |

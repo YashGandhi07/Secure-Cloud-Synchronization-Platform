@@ -36,7 +36,7 @@ if try await cloud.signIn(email: email, password: password) { try await cloud.al
 for await _ in cloud.changes() { redraw() }        // keeps in step while this runs
 ```
 
-A complete application is `examples/notes`: `node examples/notes/serve.mjs`, then open the address it prints twice, the second time with `?device=2`.
+A complete application is `examples/notes`: `scripts/dev.sh account ana` makes a local account, then `node examples/notes/serve.mjs`, then open the address it prints twice, the second time with `?device=2`.
 
 ## The same in all three
 

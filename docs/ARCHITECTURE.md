@@ -7,7 +7,7 @@ flowchart LR
     P[Portal<br/>served on your own computer]
   end
   M[NORTHFLINT bridge<br/>IntegrityCore]
-  subgraph Supabase, Canada
+  subgraph Supabase["Supabase, Canada"]
     AU[Auth<br/>passwords, second factor, tokens]
     R[REST: functions in schema public]
     RT[Realtime<br/>private channels]
