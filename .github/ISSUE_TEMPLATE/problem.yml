@@ -1,0 +1,12 @@
+name: Problem
+description: Something doesn't work as documented
+body:
+  - type: textarea
+    attributes: { label: How to repeat it, description: "Steps, or the number of a random history from tests/scenarios.py. No real data or keys." }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Expected and actual result }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Commit and environment, placeholder: "ff4a458, macOS 26, local stack" }
+    validations: { required: true }

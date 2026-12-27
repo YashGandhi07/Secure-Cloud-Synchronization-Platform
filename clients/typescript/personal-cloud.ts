@@ -91,6 +91,9 @@ export function canonical(v: Json): string {
 
 export type Merge = (base: Json, mine: Json, theirs: Json) => Json;
 
+/** Between half and all of a pause, so that not all devices come back at the same moment. */
+const spread = () => 0.5 + Math.random() / 2;
+
 /** The usual rule. An application can pass its own to Cloud.open, for example to keep both versions of a text. */
 export function merge(base: Json, mine: Json, theirs: Json): Json {
   const same = (a: Json | undefined, b: Json | undefined) => a === undefined || b === undefined ? a === b : canonical(a) === canonical(b);
@@ -382,7 +385,7 @@ export class Cloud {
         } catch (e) {
           if (!(e instanceof CloudError)) throw e;
           onError(e);
-          const end = Date.now() + pause * 1000;                             // an edit alone doesn't make the connection better
+          const end = Date.now() + pause * spread() * 1000;                  // an edit alone doesn't make the connection better
           while (!this.stopped && Date.now() < end) await rest((end - Date.now()) / 1000);
           pause = Math.min(60, pause * 2);
         }
@@ -417,8 +420,8 @@ export class Cloud {
         } else if (d.event === "broadcast") this.wake();
         else if (d.event === "phx_error" || d.event === "phx_close") s.close();
       };
-      s.onclose = () => { clearInterval(beat); this.listening = false; setTimeout(() => this.listen(Math.min(60, pause * 2)), pause * 1000); };
-    }, () => { setTimeout(() => this.listen(Math.min(60, pause * 2)), pause * 1000); });
+      s.onclose = () => { clearInterval(beat); this.listening = false; setTimeout(() => this.listen(Math.min(60, pause * 2)), pause * spread() * 1000); };
+    }, () => { setTimeout(() => this.listen(Math.min(60, pause * 2)), pause * spread() * 1000); });
   }
 
   // --- Transport ---
