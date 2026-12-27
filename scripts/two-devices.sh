@@ -1,23 +1,23 @@
-#!/bin/bash
-# Tests synchronisation between this Mac and another computer of yours, with a throwaway account on the Azure server.
+#!/usr/bin/env bash
+# Tests synchronisation between this Mac and another computer of yours, with a throwaway account on the live project.
 # It makes the folder ~/Desktop/device-test: copy that to the other computer and run there:  python device-test.py
 set -euo pipefail
 cd "$(dirname "$0")/.."
 umask 077
-kit=$HOME/Desktop/device-test url=$(.tools/bin/terraform -chdir=infra output -raw address) seed=$(openssl rand -hex 24)
+kit=$HOME/Desktop/device-test
 [ ! -e "$kit" ] || { echo "$kit exists already; remove it first" >&2; exit 1; }
-program=$(base64 < tests/live/accounts.py | tr -d '\n')
-echo "Making a throwaway account ..."
-echo 'echo "$B" | base64 -d | dc exec -T -e SEED="$SEED" worker python - make 1' | scripts/vm.sh "B=$program" "SEED=$seed" >/dev/null
-trap 'echo "Removing the account ..."; scripts/remove-test-accounts.sh; rm -r "$kit"' EXIT
+trap 'rm -rf "$kit"' EXIT
 mkdir "$kit"; cp scripts/device-test.py clients/python/personal_cloud.py "$kit/"
-python3 - "$url" "$seed" > "$kit/account.json" <<'P'
-import hashlib, json, sys
-url, seed = sys.argv[1:]
-d = lambda what: hashlib.sha256(f"{seed}:{what}:0".encode()).hexdigest()
-print(json.dumps({"url": url, "email": f"synthetic-{d('name')[:12]}@test.invalid", "password": d("password")}))
+.venv/bin/python - "$kit" "$@" <<'P'
+import json, subprocess, sys
+from pathlib import Path
+sys.path.insert(0, "tests/live")
+from people import Project, people
+kit, local = Path(sys.argv[1]), "--local" in sys.argv
+project = Project(local)
+with people(project, 1) as (p,):
+    (kit / "account.json").write_text(json.dumps({"url": project.url, "key": project.key, "email": p.email, "password": p.password}))
+    print(f"Copy the folder {kit} to the other computer (Windows, Linux or Mac with Python 3.10 or newer), then run there:\n    python device-test.py\n"
+          "For a stronger test, put that computer on another network, such as a phone's hotspot. Waiting up to 30 minutes.", flush=True)
+    sys.exit(subprocess.run([sys.executable, str(kit / "device-test.py"), str(kit / "account.json"), "one"]).returncode)
 P
-echo "Copy the folder $kit to the other computer (Windows, Linux or Mac with Python 3.10 or newer), then run there:"
-echo "    python device-test.py"
-echo "For a stronger test, put that computer on another network, such as a phone's hotspot. Waiting up to 30 minutes."
-python3 "$kit/device-test.py" "$kit/account.json" one

@@ -1,25 +1,49 @@
-# API, version 1
+# API
 
-JSON over HTTPS under `/v1`. Outside production, the full schema is at `/docs`. Within v1, fields are only added, so old applications keep working; anything incompatible becomes `/v2` beside it. `GET /v1/apps/{app}/config` tells an application whether its version is still supported. Every response carries `X-Trace-Id`; send `traceparent` to choose it.
+Two doors, both HTTPS and JSON. `PROJECT` is `https://<reference>.supabase.co`.
 
-| Who | Credential |
+## For applications acting for a person
+
+Headers: `apikey: <publishable key>` (not a secret) and `Authorization: Bearer <access token>`, which lasts 15 minutes.
+
+| Area | Call |
 |---|---|
-| A person | `Authorization: Bearer <access token>`, 15 minutes, renewed with a refresh token that changes on every use |
-| An application acting for a signed-in person | `POST /v1/sso/token {"app"}`: an Ed25519 token only that application accepts. Check signature (`/.well-known/jwks.json`), `iss`, `aud` and `exp` |
-| A machine or program | A credential made in the portal, with scopes `metrics`, `errors`, `integrity`, `deployments`, `verify` |
+| Sign in | `POST PROJECT/auth/v1/token?grant_type=password` and `...=refresh_token`; second factor: `/auth/v1/factors/{id}/challenge`, `/verify` (Supabase Auth) |
+| Everything else | `POST PROJECT/rest/v1/rpc/<function>` with the arguments as a JSON object |
 
-| Area | Endpoints |
+| Function | Arguments | Answer |
+|---|---|---|
+| `me`, `export_me` | | The account; everything held about it |
+| `device_hello`, `devices`, `device_end` | `name, app`; none; `id` | Names this device; lists them; signs one out at once |
+| `recovery_codes_new` | | Ten codes, shown once. Needs the second factor |
+| `consent_give`, `consent_withdraw` | `app, policy_version`; `app` | Withdrawing erases the server's copy |
+| `sync_push` | `app, changes` (1 to 50) | `applied`, `conflicts` with the server's copies, `cursor` |
+| `sync_pull` | `app, since` | `changes` (at most 200), `cursor`, `more`, `restored_at` |
+| `sync_versions` | `app, id` | Up to 10 earlier versions |
+| `sync_report` | `app, failure` | `offline`, `refused`, `storage`, `decrypt` or `other` |
+| `file_path` | `app, sha256` | Where to download it: `GET PROJECT/storage/v1/object/authenticated/files/<path>` |
+| `app_config` | `app, version, install` | Public, no account. Versions, flags, notice. Never put secrets in it |
+| `admin` | `what, args` | The portal's door |
+
+- Upload a piece: `PUT PROJECT/functions/v1/files/{app}/{sha256}`, at most 4 MB.
+- Lost authenticator: `POST PROJECT/functions/v1/account/recover {"code"}`. Delete the account: `DELETE PROJECT/functions/v1/account {"password"}`.
+- Live: join the private Realtime channel `sync:<user id>:<app>`; the event `changed` means "pull now".
+
+A change is `{"id": uuid, "kind": "setting", "base_version": 0, "body": base64 or null, "blobs": []}`. When `restored_at` changes, the server came back from a backup and the device must compare everything again. `401` sign in, `403` no consent or no second factor, `413` storage full, `422` refused content, `429` too many.
+
+`clients/python/personal_cloud.py` does all of this in one file without other packages.
+
+## For machines and programs
+
+Base `PROJECT/functions/v1/api`, with `Authorization: Bearer <credential>` made in the portal. The paths are the same as on Azure, so existing programs only need the new base address.
+
+| Scope | Call |
 |---|---|
-| Account | `POST /auth/register, verify, login, refresh, logout, reset/request, reset`; `GET /me`, `/me/sessions`, `/me/export`; `DELETE /me`; `POST /me/mfa/setup, confirm` |
-| Consent | `PUT` and `DELETE /me/consents/{app}`. Withdrawing erases the server's copy |
-| Sync | `POST /sync/{app}` (at most 50 changes), `GET /sync/{app}?since=&wait=`, `GET /sync/{app}/items/{id}/versions`, `POST /sync/{app}/report` |
-| Files | `PUT` and `GET /files/{app}/{sha256}` |
-| Configuration | `GET /apps/{app}/config?version=1.2.3&install=<random>`: public, never put secrets in it |
-| Reports | `POST /ingest/metrics, errors, integrity, deployments` |
-| Health | `GET /healthz`: the database answers. `GET /uptime`: 503 when monitoring is silent or a critical incident is open; for a check from outside |
-| Administration | `/admin/*`: administrator with a second factor used in the last 12 hours |
-
-A change is `{"id": uuid, "kind": "setting", "base_version": 0, "body": base64 or null, "blobs": []}`. The answer has `applied`, `conflicts` (the server's copies) and `cursor`. A pull also returns `restored_at`, normally null: when it changes, the server came back from a backup and the device must compare everything again. `401` sign in, `403` no consent, `413` storage full, `422` refused content, `429` wait for `Retry-After`.
+| `metrics`, `errors`, `integrity`, `deployments` | `POST /v1/ingest/<scope>` |
+| `verify` | See below |
+| `backup` | `GET /v1/backup/state`, `GET /v1/backup/object/{path}`, `POST /v1/backup/done` |
+| `collect` | `POST /v1/collect`: the database's own request to delete files |
+| none | `GET /healthz`, `GET /v1/uptime` (503 when something is wrong), `GET /v1/apps/{app}/config?version=1.2.3` |
 
 ## Contract for an independent verifier (scope `verify`)
 
@@ -27,10 +51,9 @@ IntegrityCore uses this. The verifier makes up the data and keeps its own copy, 
 
 | Call | Meaning |
 |---|---|
-| `POST /verify/canaries` with 1 byte to 64 KB | Stores them in the database and in object storage. Returns `id`, `created_at`, and `expired` ids (the newest 50 are kept) |
-| `GET /verify/canaries/{id}/database`, `/objects` | The live copies |
-| `GET /verify/canaries/{id}/restored` | The copy read out of the latest restored backup; `X-Drill` names the drill. 404 until one ran |
-| `POST /verify/drill` | Asks for a restore drill, at most six an hour |
-| `POST /ingest/integrity` (scope `integrity`) | Files a report; the same record is stored once |
+| `POST /v1/verify/canaries` with 1 byte to 64 KB | Stores them in the database and in file storage. Returns `id`, `created_at`, and `expired` ids (the newest 50 are kept) |
+| `GET /v1/verify/canaries/{id}/database`, `/objects` | The live copies |
+| `GET /v1/verify/canaries/{id}/restored` | The copy read out of the latest restored backup; `X-Drill` names the drill. 404 until one ran |
+| `POST /v1/verify/drill` | Asks for a restore drill, at most six an hour. It runs when GitHub next looks, within two hours |
 
 PersonalCloud never calls IntegrityCore and works the same without it.

@@ -1,8 +1,9 @@
-"""Asks from outside whether the server is well: scripts/uptime.py URL [--tries 3]
+"""Asks from outside whether the server is well: scripts/uptime.py URL [--tries 3 | --due]
 
 Exit 1 when it isn't. Standard library only, no account."""
 import argparse
 import json
+import os
 import socket
 import ssl
 import sys
@@ -32,11 +33,28 @@ def look(url: str) -> str:
     return ""
 
 
+def due(url: str) -> bool:
+    """Whether a backup should run now: someone asked, or the last tested one is over 11 hours old. In doubt, yes."""
+    if os.environ.get("NOW") == "true":
+        return True
+    try:
+        r = urllib.request.Request(f"{url}/v1/backup/state", headers={"Authorization": f"Bearer {os.environ['BACKUP_TOKEN']}"})
+        with urllib.request.urlopen(r, timeout=20) as answer:
+            state = json.load(answer)
+        return bool(state["asked"]) or state["hours_since_last"] is None or state["hours_since_last"] > 11
+    except (OSError, ValueError, KeyError):
+        return True
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("url")
     p.add_argument("--tries", type=int, default=3, help="a minute apart, so one lost packet isn't an outage")
+    p.add_argument("--due", action="store_true", help="print due=yes or due=no for the backup; needs BACKUP_TOKEN")
     a = p.parse_args()
+    if a.due:
+        print("due=" + ("yes" if due(a.url.rstrip("/")) else "no"))
+        return 0
     for n in range(a.tries):
         if not (problem := look(a.url.rstrip("/"))):
             break

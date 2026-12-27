@@ -1,0 +1,44 @@
+{
+  // Only what this project decides; everything else keeps Supabase's own defaults, here and on the hosted project.
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "personal-cloud",
+
+  "api": { "schemas": ["public"], "max_rows": 200 }, // the schema "cloud" is never reachable from outside
+
+  "db": { "port": 54322, "major_version": 17, "seed": { "enabled": false }, "pooler": { "default_pool_size": 15, "max_client_conn": 200 } },
+
+  "studio": { "enabled": false },
+  "analytics": { "enabled": false },
+  "local_smtp": { "enabled": true, "port": 54324 }, // catches the emails of the local stack
+
+  "storage": { "file_size_limit": "4MiB", "vector": { "enabled": false } },
+
+  "auth": {
+    "site_url": "http://127.0.0.1:8099", // the portal
+    "additional_redirect_urls": [],
+    "jwt_expiry": 900,
+    "enable_refresh_token_rotation": true,
+    "refresh_token_reuse_interval": 10,
+    "enable_signup": false,
+    "enable_anonymous_sign_ins": false,
+    "enable_manual_linking": false,
+    "minimum_password_length": 12,
+    "email": {
+      "enabled": true,
+      "double_confirm_changes": true,
+      "enable_confirmations": true,
+      "secure_password_change": true,
+      "max_frequency": "1m0s",
+      "otp_length": 8,
+      "otp_expiry": 3600
+    },
+    "mfa": { "totp": { "enroll_enabled": true, "verify_enabled": true } }
+  },
+
+  // Each function checks its caller itself: a person's token through the database, a machine's credential by its hash.
+  "functions": {
+    "api": { "verify_jwt": false },
+    "files": { "verify_jwt": false },
+    "account": { "verify_jwt": false }
+  }
+}

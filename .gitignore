@@ -13,3 +13,4 @@ backups/
 .ruff_cache/
 .build/
 infra/environments/*.tfvars
+portal/cloud.json
