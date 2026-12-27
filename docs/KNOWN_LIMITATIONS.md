@@ -6,7 +6,7 @@
 | Registration is closed; no email verification for the public | Needs an email service and a domain. Supabase's own sender reaches only members of the project | Accounts are made by the administrator |
 | All applications of a person share one token | One Supabase project, one sign-in | Connect only applications you trust |
 | Portal only on the owner's computer | Supabase serves no HTML on this plan | Free and unreachable for others, but not from a phone |
-| 12 to 14 hours of changes, or more, can be missing on the server after a total loss | A backup every 12 hours, started by GitHub's schedule, which isn't punctual | Devices bring them back |
+| 12 hours of changes, sometimes many more, can be missing on the server after a total loss | A backup every 12 hours, started by GitHub's schedule, which isn't punctual | Devices bring them back |
 | No push while an application is closed | Paid Apple account | It catches up when opened |
 | Text changed on two devices: one version wins, unless the application says otherwise | Fields are merged, not letters | The other version stays in the history |
 | 2,000 items per person and application | A small database shared by all | |

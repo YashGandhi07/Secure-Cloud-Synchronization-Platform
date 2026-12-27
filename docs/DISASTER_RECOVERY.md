@@ -32,7 +32,7 @@ flowchart LR
 
 | | Measured on 26 December 2026 | Means |
 |---|---|---|
-| Recovery point, server alone | 12 h by plan, plus the wait until GitHub starts a run (every 2 h by plan, but it may skip some) | Changes since then are missing on the server |
+| Recovery point, server alone | 12 h by plan, plus the wait until GitHub starts a run (hourly by plan, but it leaves out many: on the first day the gaps were 5 hours and more) | Changes since then are missing on the server |
 | Recovery point, with devices | 0 confirmed changes lost in every test | Devices send back what the server lost. Only a change whose every device is gone is lost |
 | Time to make a backup | 31 s at GitHub | 26,103 rows, 17 files |
 | Time to restore and compare | 3 s at GitHub once an empty Supabase runs; that takes 99 s to start there | |

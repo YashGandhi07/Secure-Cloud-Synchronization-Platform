@@ -7,7 +7,7 @@
 - **RPO**, recovery point: how much may be missing? Set by how often you back up.
 - **RTO**, recovery time: how long until it works again?
 
-Here: a backup every 12 hours, started by a schedule at GitHub that runs every 2 hours and may skip a turn: plan for 14 hours or more for the server alone. A restore into an empty
+Here: a backup every 12 hours, started by a schedule at GitHub that is meant to run hourly and leaves out many turns: plan for 24 hours for the server alone, and look whether it ran. A restore into an empty
 Supabase takes 3 seconds for 20 MB, starting that Supabase on GitHub 99 seconds. The whole way to a new project hasn't been measured, and
 the documents say so.
 
@@ -57,13 +57,13 @@ secrets, the keychain and your password manager.
 
 ## Questions
 
-1. RPO of 14 hours, and yet you say nothing is lost. How?
+1. RPO of 24 hours, and yet you say nothing is lost. How?
 2. Why does the restore refuse a target with other migrations?
 3. How often should one try a restore?
 
 <details><summary>Answers</summary>
 
-1. Two layers. The server alone may lack 14 hours; every device has its own data and sends the difference. The honest sentence includes both.
+1. Two layers. The server alone may lack 24 hours; every device has its own data and sends the difference. The honest sentence includes both.
 2. The columns may not match. Older data in a newer structure needs the migrations in between, and those run on data in the old structure.
 3. With every backup, if a machine does it. By hand, the whole way, at least once and after big changes.
 </details>

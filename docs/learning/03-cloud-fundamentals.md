@@ -52,6 +52,6 @@ Look at `supabase/config.jsonc`. For each setting ask: what would happen with th
 <details><summary>Answers</summary>
 
 1. We are. The provider keeps the platform safe; the rules are ours. ("Shared responsibility.")
-2. The first person after the pause finds a dead service. The check from GitHub every two hours counts as use.
+2. The first person after the pause finds a dead service. The regular check from GitHub counts as use.
 3. The rules are plain PostgreSQL and move. Sign-in, storage and the live channel are Supabase's and would have to be replaced, inside three client libraries and three functions.
 </details>

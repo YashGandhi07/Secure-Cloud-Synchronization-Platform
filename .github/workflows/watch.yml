@@ -1,9 +1,9 @@
-# Every two hours, from GitHub's network: is the project well, and is a backup due? A failed run makes GitHub email the
+# Every hour if GitHub keeps to it (it started one of the first eight turns when it was every two hours), from GitHub's network: is the project well, and is a backup due? A failed run makes GitHub email the
 # repository's owner. The calls also keep a Free project from being paused after a quiet week. Does nothing until the repository
 # variable CLOUD_URL (https://PROJECT.supabase.co/functions/v1/api) is set. GitHub stops schedules after 60 days without a commit.
 name: Watch
 on:
-  schedule: [{ cron: "7 */2 * * *" }]
+  schedule: [{ cron: "23 * * * *" }]
   workflow_dispatch:
     inputs:
       backup: { type: boolean, default: true, description: "Back up and test a restore now" }

@@ -24,7 +24,7 @@
 | Isolation of people | policies, functions | **Verified** | `test_the_database_itself_separates_people`, `tests/live` |
 | Portal | `portal/`, `public.admin` | **Partial** | Every section opened locally with an administrator and second factor; the functions behind it are tested. No automatic tests of the page; never signed in to on the live project, since the administrator's account is yours to make |
 | Monitoring and incidents | `cloud.watch` | **Verified** | `test_problems_become_incidents_and_end`; 121 of 121 runs live |
-| Watching from outside | `watch.yml` | **Partial** | Passed each time it was started by hand; a stopped monitor is noticed (tested). GitHub's schedule itself had not started a run by 06:10 UTC on 27 December, though two were due |
+| Watching from outside | `watch.yml` | **Partial** | Passed each time it was started by hand; a stopped monitor is noticed (tested). GitHub's schedule started one of the first eight runs (11:04 UTC on 27 December, passed), and no backup yet. Since then it is asked hourly |
 | Consistency check | `…consistency.sql` | **Verified** | each fault caused in a test; first live run without finding |
 | Backups | `backup/cloud_backup.py` | **Verified** | restored and compared each time: 32 tables, 26,103 rows, 15 files; again on 27 December with the newest migration |
 | Recovery with devices | clients, `restored_at` | **Verified** locally | in three languages. A new hosted project after a total loss was **not** tried |
@@ -75,7 +75,7 @@ Without the Azure version and documents:
 
 1. One person's accounts (Supabase, GitHub, Mac) open everything. Two-factor sign-in on them matters more than any code here.
 2. The Free plan can change or pause the project.
-3. GitHub's schedule isn't reliable. Until a scheduled run has been seen, neither the outside watch nor the twelve-hourly backup may be taken for granted.
+3. GitHub's schedule isn't reliable. It leaves out most turns, so neither the outside watch nor the twelve-hourly backup may be taken for granted.
 4. Supabase can read the data, as long as no client encrypts.
 
 ## Waiting for the owner
