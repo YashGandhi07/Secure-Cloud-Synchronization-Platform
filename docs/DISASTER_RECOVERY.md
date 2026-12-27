@@ -23,7 +23,7 @@ flowchart LR
   C -- no --> I[Incident]
 ```
 
-- **When:** every 12 hours from GitHub, or on request in the portal. `scripts/mac-backup.sh` puts one on the Mac.
+- **When:** as soon as the last one is 11 hours old and somebody asks: GitHub's schedule, which is hourly but leaves out most turns, or the timer on the Mac, every three hours (`scripts/backup-timer.sh`). On request in the portal, too. `scripts/mac-backup.sh` puts one on the Mac.
 - **Manifest:** `state.json` inside each archive: format, migrations, rows and hash per table, hash per file.
 - **Keys:** the backup key is in GitHub's secrets and the Mac's keychain, never beside the archives. `scripts/recovery-secret.sh` keeps a third copy in your password manager.
 - **What isn't in it:** sessions. Everybody signs in again after a restore.
@@ -32,7 +32,7 @@ flowchart LR
 
 | | Measured on 26 December 2026 | Means |
 |---|---|---|
-| Recovery point, server alone | 12 h by plan, plus the wait until GitHub starts a run (hourly by plan, but it leaves out many: on the first day the gaps were 5 hours and more) | Changes since then are missing on the server |
+| Recovery point, server alone | about 14 h while the Mac is awake once in three hours. While it sleeps, plus the wait for GitHub's own schedule, whose gaps were 5 hours and more on the first day | Changes since then are missing on the server |
 | Recovery point, with devices | 0 confirmed changes lost in every test | Devices send back what the server lost. Only a change whose every device is gone is lost |
 | Time to make a backup | 31 s at GitHub | 26,103 rows, 17 files |
 | Time to restore and compare | 3 s at GitHub once an empty Supabase runs; that takes 99 s to start there | |

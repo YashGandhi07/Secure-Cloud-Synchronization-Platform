@@ -10,6 +10,8 @@
 | Push there | P50 44 ms, P95 105 ms, P99 133 ms | |
 | Pull there | P50 44 ms, P95 71 ms, P99 105 ms; the slowest of all requests 1,390 ms | |
 | The same locally | P50 7 ms, P99 12 to 15 ms | `scripts/load.py --local` |
+| 100 devices of 10 people locally, **45 minutes** | 107,432 requests, every answer 200; 0 confirmed changes lost. Push P50 10 ms, P99 34 ms, worst 76 ms. Pull P50 9 ms, P99 34 ms, worst 79 ms | `scripts/load.py --local --seconds 2700` |
+| Memory during it | database 170 to 218 MB, while 54,000 changes were written; the other parts stayed within 20 MB. Whether the database's would have levelled off wasn't measured | `docker stats` each minute |
 | From one device to another: Mac and a Linux computer at GitHub | median 0.52 s, worst 0.73 s of 10; both offline edits kept | `scripts/two-devices.sh --github` |
 
 ## Correctness under accidents
@@ -31,7 +33,7 @@ Made in 31 s, restored and compared in 2 to 3 s, database started for it in 99 s
 ## What these numbers don't say
 
 - The client of the load program waits for each answer before the next request, so a pause of the server isn't counted for requests that would have been sent meanwhile.
-- **No run was longer than minutes.** The plan for 72 hours wasn't carried out: at the pace of the load test it would use more than the plan's monthly 5 GB of traffic. What runs all the time is
+- **No run was longer than 45 minutes**, and that one was local. A first attempt didn't count: the tool never renewed its sign-ins, which end after 15 minutes. The plan for 72 hours wasn't carried out: at the pace of the load test it would use more than the plan's monthly 5 GB of traffic. What runs all the time is
   the watching inside the database, once a minute, and it keeps its measurements for 14 days.
 - 100 devices at once is the most that was tried.
 - The hosted project shares its processor with others. Another hour may look different.

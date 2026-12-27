@@ -12,10 +12,10 @@
 |---|---|---|
 | **Inside:** `cloud.watch()`, each minute | Slow or stuck database, connections, 80% of a limit, refused sign-ins to machines and administration, repeated errors, failing sync on devices, silent machines, old or failed backups | An incident in the portal |
 | **Inside:** `cloud.check_consistency()`, daily | Records and files that don't agree | An incident |
-| **Outside:** GitHub "Watch", hourly by plan | The project doesn't answer, monitoring inside has stopped, a critical incident is open, a backup is overdue | GitHub's email to you |
+| **Outside:** GitHub "Watch", started by GitHub's schedule and every three hours by the Mac (`scripts/backup-timer.sh`) | The project doesn't answer, monitoring inside has stopped, a critical incident is open, a backup is overdue | GitHub's email to you |
 | **Outside:** IntegrityCore, from its own repository; daily once you switch it on ([how](INTEGRATIONS.md)) | Data that comes back different from the database, the storage or a restored backup | Its failed run, and a report in the portal |
 
-The inside can't report its own death; that is what the outside is for. Between a failure and the email there can be many hours: GitHub starts scheduled runs late, and leaves some out when it is busy. If the last run of "Watch" is older than half a day, press "Run workflow".
+The inside can't report its own death; that is what the outside is for. Between a failure and the email there can be many hours: GitHub starts few of its scheduled runs, and the Mac asks only while it is awake; what it slept through it makes up on waking. `scripts/backup-timer.sh status` shows its last turns. If the last run of "Watch" is older than half a day, press "Run workflow".
 
 Service indicators: share of green "Watch" runs, 95th percentile of answers in `scripts/load.py`, hours since the last tested backup, open incidents. There is no promised availability.
 
