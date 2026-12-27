@@ -252,6 +252,31 @@ def test_unused_contents_are_collected_and_used_ones_kept(ana, owner, credential
     assert owner.execute("select count(*) from cloud.object_deletions").fetchone()[0] == 0
 
 
+@pytest.mark.parametrize("damage, found", [
+    (None, None),
+    ("update cloud.sync_heads set head = 0", "items ahead of their counter"),
+    ("update cloud.sync_items set seq = 1", "items sharing a position"),
+    ("update cloud.sync_history set version = 9", "earlier versions not older than the item"),
+    ("update cloud.blobs set ready = false", "items whose contents are missing"),
+    ("delete from storage.objects", "contents without their stored object"),
+    ("update storage.objects set metadata = metadata || '{\"size\": 1}'", "contents without their stored object"),
+    ("delete from cloud.blobs", "stored objects nobody refers to")])
+def test_disagreements_between_records_and_files_are_found(ana, owner, damage, found):
+    h, _ = upload(ana, "northflint", b"contents")
+    item = ana.push("northflint", change(plain(1), blobs=[h])).json["applied"][0]
+    ana.push("northflint", change(plain(2), item["id"], 1, blobs=[h]), change(plain(3)))
+    owner.execute("update storage.objects set created_at = now() - interval '2 days'")
+    if damage:
+        owner.execute("set session_replication_role = replica")                  # past the triggers that would keep things in order
+        owner.execute(damage)
+        owner.execute("set session_replication_role = origin")
+    result = dict(owner.execute("select * from cloud.inconsistencies()").fetchall())
+    assert len(result) == 6 and (found in [k for k, n in result.items() if n] if damage else not any(result.values())), result
+    owner.execute("select cloud.check_consistency()")
+    opened = owner.execute("select detail from cloud.incidents where subject = 'database:consistency' and resolved_at is null").fetchall()
+    assert (found in opened[0][0]) if damage else opened == []
+
+
 def test_earlier_versions(ana, person):
     item = ana.push("northflint", change(plain(0))).json["applied"][0]
     for n in range(1, 14):

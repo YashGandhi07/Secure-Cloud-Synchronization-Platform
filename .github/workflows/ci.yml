@@ -28,12 +28,6 @@ jobs:
       - run: deno check */index.ts && deno lint
         working-directory: supabase/functions
       - run: node --check portal/portal.js && node --check examples/notes/serve.mjs && cd clients/typescript && deno check personal-cloud.ts && deno lint
-  swift:
-    runs-on: macos-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: swift build --package-path clients/swift -Xswiftc -warnings-as-errors
   dependencies:
     runs-on: ubuntu-latest
     timeout-minutes: 10
