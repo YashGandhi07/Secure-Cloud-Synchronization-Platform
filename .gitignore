@@ -4,13 +4,8 @@ __pycache__/
 .pytest_cache/
 .env
 *.pem
-*.tfstate*
-.terraform/
-*.tfplan
-*.auto.tfvars
 backups/
 .DS_Store
 .ruff_cache/
 .build/
-infra/environments/*.tfvars
 portal/cloud.json
