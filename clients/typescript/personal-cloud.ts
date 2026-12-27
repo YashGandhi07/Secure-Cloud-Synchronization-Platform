@@ -293,13 +293,24 @@ export class Cloud {
         if (Number(this.state.get("cursor") ?? 0)) { await this.serverWentBack(r.restored_at); continue; }
         await this.set({ restored: r.restored_at });
       }
-      await this.commit(r.changes.map((c) => this.receive(c)).filter((i) => i !== null), { cursor: String(r.cursor) });       // together, so a crash can't skip a change
+      const absent = await this.absent(r.changes);
+      await this.commit(r.changes.map((c) => this.receive(c, absent)).filter((i) => i !== null), { cursor: String(r.cursor) });       // together, so a crash can't skip a change
       count += r.changes.length;
       if (!r.more) return count;
     }
   }
 
-  private receive(c: Change): Item | null {
+  /** Pieces of unsent files among these changes that this device only knows of. Asked first, so that receive() can't be interrupted by an edit. */
+  private async absent(changes: Change[]): Promise<Set<string>> {
+    const absent = new Set<string>();
+    for (const c of changes) {
+      const i = this.items.get(c.id);
+      if (i?.dirty) for (const h of i.blobs) if (!await this.store.piece(h)) absent.add(h);
+    }
+    return absent;
+  }
+
+  private receive(c: Change, absent: Set<string>): Item | null {
     const packed = c.body ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(c.body), (x) => x.charCodeAt(0)))) as { name: string; value: Json } : null;
     const i = this.items.get(c.id), theirs = packed ? canonical(packed.value) : null;
     if (i && c.version <= i.version) return null;
@@ -309,10 +320,12 @@ export class Cloud {
       if (i.value !== theirs) { value = i.value; dirty = true; blobs = value === null ? [] : i.blobs; }       // straight from the backup: this device's copy is the newer one
     } else if (i?.dirty && i.value !== theirs) {
       if (older) base = null;                                                // edited since the restore, on top of something old: neither side simply wins
-      if (theirs === null) value = i.value === base ? null : i.value;        // an edit beats a deletion: nothing typed is ever lost
+      if (i.blobs.some((h) => absent.has(h))) value = theirs;                // a file this device only knows of: it wasn't changed here, and couldn't be sent
+      else if (theirs === null) value = i.value === base ? null : i.value;        // an edit beats a deletion: nothing typed is ever lost
+      else if (i.value !== null && (i.blobs.length || c.blobs.length)) value = i.value;      // a file as a whole: a mixture of two is neither. The other stays in the history
       else if (i.value !== null) value = canonical(this.merge(base === null ? null : JSON.parse(base), JSON.parse(i.value), JSON.parse(theirs)));
       dirty = value !== theirs;
-      if (dirty) blobs = value !== null && c.blobs.length ? [...new Set((JSON.parse(value) as { pieces: string[] }).pieces)] : i.blobs;
+      if (dirty) blobs = value === null ? [] : i.blobs;
     }
     return { id: c.id, name: packed?.name ?? i?.name ?? "", kind: c.kind ?? "setting", value, version: c.version, base: theirs, dirty, edit: (i?.edit ?? 0) + 1, blobs, was: 0 };
   }
@@ -351,6 +364,7 @@ export class Cloud {
       if (e instanceof CloudError && e.status === 422) await this.set(this.uploads());        // perhaps the server collected an old upload: send contents again
       throw e;
     }
+    const absent = await this.absent(r.conflicts);                               // before anything is read from the items: edits go on during an await
     const changed: Item[] = [], sent = new Map(rows.map((i) => [i.id, i]));
     for (const a of r.applied) {
       const now = this.items.get(a.id)!, then = sent.get(a.id)!;
@@ -358,7 +372,7 @@ export class Cloud {
       if (now.version < a.version) changed.push({ ...now, version: a.version, base: then.value, was: 0, dirty: now.edit !== then.edit });
     }
     for (const c of r.conflicts) {
-      const next = c.version === 0 ? { ...this.items.get(c.id)!, version: 0, base: null } : this.receive(c);                 // 0: the server no longer has it, so create it again
+      const next = c.version === 0 ? { ...this.items.get(c.id)!, version: 0, base: null } : this.receive(c, absent);                 // 0: the server no longer has it, so create it again
       if (next) changed.push(next);
     }
     await this.commit(changed);

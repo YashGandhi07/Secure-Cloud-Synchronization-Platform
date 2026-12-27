@@ -25,6 +25,18 @@ Each of these rules was also broken on purpose, one at a time, to see that a tes
 | Backup key, read-only database password, backup credential | GitHub Actions secrets, and this Mac's keychain |
 | Supabase access token for deploying from GitHub | Not stored. It would open the whole account; deploy from the Mac instead |
 
+## Where the data is
+
+| What | Where | Checked |
+|---|---|---|
+| Database, accounts, stored files | Supabase, `ca-central-1` (Canada) | project settings, 27 December 2026 |
+| Edge Functions | where the caller is nearest: `ca-central-1` for a caller in Canada, another region for one abroad | header `x-sb-edge-region` |
+| Twice-daily backup | made and test-restored on a GitHub machine, usually in the USA. While it is tested it exists there readable, in a machine that is destroyed afterwards. The kept archive is encrypted | `watch.yml` |
+| Copy on the Mac | with the owner | |
+
+So the data **rests** in Canada, but it isn't guaranteed never to leave it. Supabase and GitHub are companies of the USA and subject to its law, and [Supabase places functions near the caller](https://supabase.com/docs/guides/functions/regional-invocation).
+Strict residency would need backups made only on a machine in Canada, functions bound to one region, and a contract; none of that is claimed here.
+
 ## Remaining risks
 
 - Supabase can read everything that isn't encrypted on the device. No connected application encrypts there today; the server supports one that does (`sync_mode = 'encrypted'`).

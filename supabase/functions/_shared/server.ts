@@ -82,7 +82,9 @@ export function serve(name: string, handler: Handler): void {
     const headers: Record<string, string> = { ...HEADERS, "X-Trace-Id": trace };
     try {
       const path = new URL(req.url).pathname.split("/").filter(Boolean);
-      const r = await handler(req, path.slice(path.indexOf(name) + 1).map(decodeURIComponent));
+      let parts: string[];
+      try { parts = path.slice(path.indexOf(name) + 1).map(decodeURIComponent); } catch { throw new Refused(400, "Unreadable address."); }
+      const r = await handler(req, parts);
       route = `${name}/${r.route}`;
       status = r.status ?? 200;
       Object.assign(headers, r.headers ?? {});

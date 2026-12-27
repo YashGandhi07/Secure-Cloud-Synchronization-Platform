@@ -53,6 +53,7 @@ The rule, the same in all three clients and tested against one list of cases (`c
 | The same field | This device's value. The other stays in the server's history |
 | One deleted a field, the other changed it | The change |
 | One deleted the item, the other changed it | The item lives, with the change |
+| A file | This device's file as a whole; never a mixture of two. The other stays in the history |
 | A list or text as a whole | This device's value. An application can pass its own rule, as `examples/notes` does to keep both texts |
 
 So no conflict is dropped without a trace: either both changes are in the result, or the losing value is an earlier version which `sync_versions` returns.

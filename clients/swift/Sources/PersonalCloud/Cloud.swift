@@ -254,14 +254,17 @@ public actor Cloud {
                 if row.value != theirs { value = row.value; dirty = true; blobs = value == nil ? [] : row.blobs }        // straight from the backup: this device's copy is the newer one
             } else if row.dirty, row.value != theirs {
                 let base = older ? nil : row.base                                                  // edited since the restore, on top of something old: neither side simply wins
-                if let theirs, let mine = row.value {
+                if !row.blobs.allSatisfy({ FileManager.default.fileExists(atPath: pieces.appending(path: $0).path) }) {
+                    value = theirs                                                                 // a file this device only knows of: it wasn't changed here, and couldn't be sent
+                } else if theirs != nil, row.value != nil, !(row.blobs + sent).isEmpty {
+                    value = row.value                                                              // a file as a whole: a mixture of two is neither. The other stays in the history
+                } else if let theirs, let mine = row.value {
                     value = merge(try base.map(JSON.init(parsing:)), try JSON(parsing: mine), try JSON(parsing: theirs)).canonical
                 } else if theirs == nil {
                     value = row.value == base ? nil : row.value                                    // an edit beats a deletion: nothing typed is ever lost
                 }
                 dirty = value != theirs
-                if dirty, let value, !sent.isEmpty { blobs = NSOrderedSet(array: try JSON(parsing: value)["pieces"]?.list?.compactMap(\.text) ?? []).array as! [String] }
-                else if dirty { blobs = row.blobs }
+                if dirty { blobs = value == nil ? [] : row.blobs }
             }
         }
         try db.run("""

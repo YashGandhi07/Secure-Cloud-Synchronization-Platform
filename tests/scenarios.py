@@ -5,9 +5,10 @@
 The real Python client talks to the real database functions of the local Supabase over a direct connection, which leaves out HTTP so that
 ten thousand fit into minutes (tests/storm.py does the same over HTTP). In every history devices edit offline; requests get lost on the
 way out or on the way back, arrive twice, or arrive again much later; the person edits while a request is under way; devices crash, also in
-the middle of storing what they received, and start again from their files; sync is turned off and on. At the end all devices and the server must hold the same, every field ever written must exist, and no answer that
-confirmed a version may be contradicted."""
+the middle of storing what they received, and start again from their files; files are replaced on several devices; sync is turned off and on. At the end all devices and the server must hold the same, every field ever written must exist, and no answer that
+confirmed a version may be contradicted. A file is always one that somebody saved, never a mixture."""
 import argparse
+import hashlib
 import json
 import multiprocessing
 import os
@@ -26,8 +27,10 @@ from psycopg.types.json import Jsonb
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, os.environ.get("CLIENT", str(ROOT / "clients/python")))       # scripts/mutants.py names a broken copy
+import personal_cloud
 from personal_cloud import Cloud, CloudError, Offline
 
+personal_cloud.PIECE = 64                                        # so that small files have several pieces
 DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
 
 
@@ -38,9 +41,9 @@ class Died(BaseException):
 class Direct(Cloud):
     """The client, with a database connection in place of the network, and a seeded accident on every request."""
 
-    def attach(self, conn, rng: random.Random, seen: Counter, late: list) -> "Direct":
+    def attach(self, conn, rng: random.Random, seen: Counter, late: list, stored: dict) -> "Direct":
         self.conn, self.rng, self.seen, self.late, self.access, self.calm = conn, rng, seen, late, "direct", False
-        self.type = lambda: None
+        self.stored, self.type = stored, lambda: None
         return self
 
     def _receive(self, c):
@@ -53,7 +56,7 @@ class Direct(Cloud):
         if not self.calm and self.rng.random() < 0.12:
             self.seen["never left the device"] += 1
             raise Offline()
-        answer = self._run(name, body)
+        answer = self._contents(method, path, raw_body) if method in ("PUT", "GET") else self._run(name, body)
         if name == "sync_push" and not self.calm and self.rng.random() < 0.15:
             self.seen["edited during a push"] += 1
             self.type()
@@ -67,6 +70,22 @@ class Direct(Cloud):
             raise Offline()
         return answer
 
+    def _contents(self, method, path, data):
+        """What functions/files and the storage do: a piece counts once its contents have arrived."""
+        self.conn.execute("reset role")
+        try:
+            if method == "PUT":
+                h = path.rsplit("/", 1)[1]
+                assert hashlib.sha256(data).hexdigest() == h
+                self.conn.execute("""insert into cloud.blobs (user_id, app, sha256, bytes, ready) values ((current_setting('request.jwt.claims')::jsonb ->> 'sub')::uuid, %s, %s, %s, true)
+                    on conflict do nothing""", (self.app, h, len(data)))
+                self.stored[h] = data
+                return {}
+            person, stored = path.split("/")[-2:]
+            return self.stored[self.conn.execute("select sha256 from cloud.blobs where user_id = %s and object = %s", (person, stored)).fetchone()[0]]
+        finally:
+            self.conn.execute("set role authenticated")
+
     def _run(self, name, args):
         names = list(args)
         call = f"select public.{name}({', '.join(f'{n} => %s' for n in names)})"
@@ -79,7 +98,7 @@ class Direct(Cloud):
 
 
 def scenario(conn, seed: int, folder: Path) -> Counter:
-    rng, seen, late, written = random.Random(seed), Counter(), [], {}
+    rng, seen, late, written, stored, saved = random.Random(seed), Counter(), [], {}, {}, []
     person, session = uuid.UUID(int=rng.getrandbits(128), version=4), uuid.UUID(int=rng.getrandbits(128), version=4)
     conn.execute("insert into auth.users (id, email, aud, role) values (%s, %s, 'authenticated', 'authenticated')", (person, f"{person}@scenario.invalid"))
     conn.execute("insert into auth.sessions (id, user_id, created_at, aal) values (%s, %s, now(), 'aal1')", (session, person))
@@ -89,7 +108,7 @@ def scenario(conn, seed: int, folder: Path) -> Counter:
         folders = [folder / str(n) for n in range(rng.randint(2, 4))]
 
         def start(f):
-            return Direct("https://scenario.invalid", "key", "northflint", f).attach(conn, rng, seen, late)
+            return Direct("https://scenario.invalid", "key", "northflint", f).attach(conn, rng, seen, late, stored)
         devices = [start(f) for f in folders]
         for d in devices:
             d.calm = True
@@ -107,6 +126,11 @@ def scenario(conn, seed: int, folder: Path) -> Counter:
             d.type = lambda n=n, name=name, step=step, tries=tries: write(n, name, f"d{n}s{step}t{next(tries)}", step)
             if rng.random() < 0.2:
                 d.put("gone", {"by": n}) if d.get("gone") is None else d.delete("gone")
+            if rng.random() < 0.25:
+                (folder / "in").write_bytes(rng.randbytes(rng.choice([50, 100, 200])))
+                d.put_file("file", folder / "in")
+                saved.append(d.get("file"))
+                seen["files saved"] += 1
             if rng.random() < 0.45:
                 try:
                     d.sync()
@@ -142,11 +166,15 @@ def scenario(conn, seed: int, folder: Path) -> Counter:
         assert not any(d.pending() for d in devices), "something was never sent"
         missing = [w for w, step in written.items() if copies[0].get(w[0], {}).get(w[1]) != step]
         assert not missing, f"{len(missing)} edits vanished"
+        assert not saved or copies[0]["file"] in saved, "a file nobody saved"
         fresh = start(folder / "fresh")                       # a new device sees the server's copy only
         fresh.calm = True
         fresh.allow_sync("scenario")
         fresh.sync()
         assert {n: fresh.get(n) for n in fresh.names()} == copies[0], "the server holds something else"
+        if saved:
+            fresh.get_file("file", folder / "out")
+            assert (folder / "out").stat().st_size == copies[0]["file"]["size"], "a file has the wrong size"
         for d in [*devices, fresh]:
             d.db.close()
         seen.update(histories=1, edits=len(written), devices=len(devices))
@@ -154,6 +182,7 @@ def scenario(conn, seed: int, folder: Path) -> Counter:
     finally:
         conn.execute("reset role")
         conn.execute("delete from auth.users where id = %s", (person,))
+        conn.execute("delete from cloud.object_deletions where path like %s", (f"{person}/%",))       # nothing was really stored
 
 
 def work(job: tuple[int, int, int]) -> tuple[Counter, list[str]]:
