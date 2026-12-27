@@ -4,7 +4,7 @@
 
 ## State
 
-Live on Supabase's Free plan, private, no real users. What is verified, partial or missing: [the audit](FINAL_ENGINEERING_AUDIT.md). Major features are finished; what follows is learning, and small repairs.
+Live on Supabase's Free plan, private, no real users. What is verified, partial or missing: [the audit](FINAL_ENGINEERING_AUDIT.md). A [private beta](BETA.md) is prepared, not open.
 
 ## Left for you
 
@@ -58,6 +58,8 @@ Live on Supabase's Free plan, private, no real users. What is verified, partial 
 | A lock could be removed and "its" test stayed green, because the rate limiter locked, too | A test can pass for another reason than you think |
 | Two devices replaced a file, and the merge mixed the pieces of one with the size of the other. 10,000 random histories hadn't noticed: none contained a file | A simulator finds only what it is allowed to do. Ask what it leaves out |
 | A device that knew a file only by name insisted on it for ever, though it could never send it | Knowing of something isn't having it |
+| Signing in on a device used by somebody else before sent that person's notes into the new account | Tests with one person per device never ask what two people do |
+| Eleven broken rules were "caught" by a test that failed anyway | Look at which test noticed, not only that one did |
 | A load test of 45 minutes measured mostly refusals: its sign-ins ended after 15, and the tool looked at the answers only at the end | Look at a long test while it runs |
 
 ## What is yours

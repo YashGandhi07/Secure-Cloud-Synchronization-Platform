@@ -36,7 +36,9 @@ async function api(method, path, body) {
     return raw(method, path, body);
   }
 }
-const get = (what, args = {}) => api("POST", "/rest/v1/rpc/admin", {what, args}), change = get;
+const get = (what, args = {}) => api("POST", "/rest/v1/rpc/admin", {what, args}), change = get, beta = (what, args = {}) => api("POST", "/rest/v1/rpc/beta", {what, args});
+const showCode = r => el("div", {}, el("h1", {}, "Copy it now"), el("p", {}, `It is shown once, works once, and only until ${new Date(r.expires_at).toLocaleString()}. Give it to the person directly.`), el("p", {}, el("code", {}, r.code)),
+  button("Done", () => { $("dialog").replaceChildren(); $("dialog").close(); show(); }));
 
 // --- Formatting ---
 const units = (v, base, names) => { let i = 0; while (Math.abs(v) >= base && i < names.length - 1) { v /= base; i++; } return `${v.toFixed(i && v < 100 ? 1 : 0)} ${names[i]}`; };
@@ -172,13 +174,25 @@ const sections = {
         return el("div", {}, el("h1", {}, "Copy it now"), el("p", {}, "It is shown once; only a hash is kept."), el("p", {}, el("code", {}, r.secret)), button("Done", () => { $("dialog").replaceChildren(); $("dialog").close(); show(); })); }))),
       table([["Application", c => c.app], ["Label", c => c.label], ["Scopes", c => c.scopes.join(", ")], ["Last used", c => when(c.last_used_at)], ["", c => c.revoked_at ? el("span", {className: "muted"}, "revoked") : button("Revoke", () => ask(`Revoke ${c.label}?`, [], "Revoke", () => change("credential.revoke", {id: c.id})))]], a.credentials)];
   },
+  Beta: async () => {
+    const b = await beta("state"), hand = c => c.by_hand && !c.ok ? button("Confirm", () => ask("Is this true?", [{name: "yes", label: c.what, type: "checkbox"}], "Confirm", v => { if (!v.yes) throw new Error("Tick the box if it is true."); return beta("confirm", {id: c.id}); })) : null;
+    const total = k => d => d.totals[k] == null ? "fewer than 3 people" : number(d.totals[k]), open = c => !c.used_at && new Date(c.expires_at) > Date.now();
+    return [el("div", {className: "tiles"}, tile("Testers", `${b.members} of ${b.places}`), tile("Open invitations", number(b.codes.filter(c => c.kind === "join" && open(c)).length)), tile("Unread feedback", number(b.feedback.filter(f => !f.done_at).length))),
+      el("h2", {}, "Ready?"), table([["Condition", c => c.what, "wide"], ["State", c => state(c.ok, "yes", "not yet")], ["", hand]], b.checks),
+      el("h2", {}, "Invitations and password codes"), el("div", {className: "row"}, button("Invite somebody", () => ask("New invitation", [], "Create", async () => showCode(await beta("invite.create"))))),
+      table([["Made", c => when(c.created_at)], ["For", c => c.kind === "join" ? "an invitation" : "a new password"], ["Number", c => el("code", {}, c.id.slice(0, 8))], ["State", c => c.used_at ? el("span", {}, "used ", when(c.used_at)) : open(c) ? `open until ${new Date(c.expires_at).toLocaleString()}` : "expired"],
+        ["", c => open(c) ? button("Withdraw", () => ask("Withdraw this code?", [], "Withdraw", () => beta("code.withdraw", {id: c.id}))) : null]], b.codes),
+      el("h2", {}, "Feedback"), table([["When", f => when(f.at)], ["Account", f => el("code", {}, f.account)], ["Kind", f => f.kind], ["Message", f => f.message, "wide"], ["", f => f.done_at ? el("span", {className: "muted"}, "done") : button("Done", async () => { await beta("feedback.done", {id: f.id}); show(); })]], b.feedback),
+      el("h2", {}, "Use, one line a day"), el("p", {className: "note"}, "Only people who joined with a code count, so your own account and tests don't. Nothing is kept when fewer than three people are behind a number."),
+      table([["Day", d => d.day], ["Testers", total("testers"), "num"], ["Who saved something", total("testers_who_saved"), "num"], ["Records", total("records"), "num"], ["Records changed", total("records_changed"), "num"]], b.usage)];
+  },
   Accounts: async () => {
     const [list, devices, s] = await Promise.all([get("accounts"), get("devices"), get("settings")]);
     const act = (u, action, text) => button(text, () => ask(`${text}: ${u.email}`, [{name: "reason", label: "Reason (kept in the audit log)"}], text, v => change(`account.${action}`, {...v, id: u.id})));
-    return [el("p", {className: "note"}, "Registration is closed. New accounts are added in the Supabase dashboard under Authentication, Users."),
+    return [el("p", {className: "note"}, "Registration is closed. People join with an invitation, see Beta."),
       el("div", {className: "row"}, el("span", {}, s.maintenance_notice ? `Notice shown in applications: “${s.maintenance_notice}”` : "No notice is shown in applications."), button("Change notice", () => ask("Notice", [{name: "maintenance_notice", label: "Shown in applications", value: s.maintenance_notice, optional: true}], "Save", v => change("settings.change", v)))),
       el("h2", {}, "Accounts"), table([["Account", u => u.email], ["Role", u => u.role], ["Two-factor", u => u.second_factor ? "on" : "off"], ["Devices", u => number(u.devices), "num"], ["Created", u => when(u.created_at)], ["Last seen", u => when(u.last_seen)], ["State", u => u.suspended ? el("span", {className: "bad"}, "✕ suspended") : u.confirmed ? "active" : "not confirmed"],
-        ["", u => u.role === "admin" ? null : el("div", {className: "row"}, act(u, "sign-out", "Sign out"), u.suspended ? act(u, "reinstate", "Reinstate") : act(u, "suspend", "Suspend"))]], list),
+        ["", u => u.role === "admin" ? null : el("div", {className: "row"}, act(u, "sign-out", "Sign out"), button("Password code", () => ask(`New password: ${u.email}`, [{name: "sure", label: "I have made sure that this person asked me", type: "checkbox"}], "Create", async v => { if (!v.sure) throw new Error("First make sure who is asking."); return showCode(await beta("reset.create", {id: u.id})); })), u.suspended ? act(u, "reinstate", "Reinstate") : act(u, "suspend", "Suspend"))]], list),
       el("h2", {}, "Devices signed in"), table([["Device", d => d.name], ["Application", d => d.app], ["Account", d => el("code", {}, d.account)], ["Signed in", d => when(d.created_at)], ["Last seen", d => when(d.last_seen)]], devices)];
   }
 };

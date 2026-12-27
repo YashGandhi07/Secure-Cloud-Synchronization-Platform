@@ -3,7 +3,7 @@
 | Limitation | Why | Effect |
 |---|---|---|
 | No client encrypts by itself | The server supports such applications and refuses readable data for them, but handling keys across devices isn't written | Supabase can read the data |
-| Registration is closed; no email verification for the public | Needs an email service and a domain. Supabase's own sender reaches only members of the project | Accounts are made by the administrator |
+| Registration is closed; no email verification for the public | Needs an email service and a domain. Supabase's own sender reaches only members of the project | People join with a code from the administrator, who also resets passwords |
 | All applications of a person share one token | One Supabase project, one sign-in | Connect only applications you trust |
 | Portal only on the owner's computer | Supabase serves no HTML on this plan | Free and unreachable for others, but not from a phone |
 | 12 hours of changes, sometimes many more, can be missing on the server after a total loss | A backup every 12 hours, started by GitHub's schedule, which leaves out most turns, or by the timer on the Mac, which needs the Mac awake | Devices bring them back |

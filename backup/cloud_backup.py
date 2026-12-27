@@ -132,6 +132,14 @@ def api(method: str, path: str, body: object = None) -> bytes:
         return answer.read()
 
 
+def expire(folder: Path, days: int) -> None:
+    """What people erased must leave the old copies, too."""
+    before = datetime.now(UTC).timestamp() - days * 86400
+    for old in [*sorted(folder.glob("supabase-*.pcbak"))[:-1], *(folder / "files").rglob("*.pcbak")]:
+        if old.stat().st_mtime < before:
+            old.unlink()
+
+
 def backup(folder: Path, files_limit: int | None) -> dict:
     # One snapshot for both the dump and the fingerprint, so a drill compares like with like while people keep writing.
     with psycopg.connect(os.environ["SOURCE_DB_URL"]) as conn:
@@ -156,7 +164,9 @@ def backup(folder: Path, files_limit: int | None) -> dict:
     if not skipped:
         for path in there:
             to = folder / "files" / f"{path}.pcbak"
-            if re.fullmatch(r"[0-9a-z-]+/[0-9a-f-]+", path) and not to.exists():
+            if to.exists():
+                to.touch()                                         # its age is counted from when the server last had it
+            elif re.fullmatch(r"[0-9a-z-]+/[0-9a-f-]+", path):
                 try:
                     seal(api("GET", f"/v1/backup/object/{path}"), to)
                     fetched += 1
@@ -247,6 +257,7 @@ def main() -> None:
     p.add_argument("path", type=Path, nargs="?")
     p.add_argument("--files-limit", type=int, help="leave stored files out when there are more bytes than this")
     p.add_argument("--keep", type=int, help="delete all but this many archives")
+    p.add_argument("--days", type=int, help="delete older archives, except the newest, and file contents that have been gone from the server for so long")
     a = p.parse_args()
     if a.what == "key":
         return print(base64.b64encode(secrets.token_bytes(32)).decode())
@@ -263,6 +274,8 @@ def main() -> None:
             if a.keep:
                 for old in sorted(a.path.glob("supabase-*.pcbak"))[:-a.keep]:
                     old.unlink()
+            if a.days:
+                expire(a.path, a.days)
         else:
             r = drill(a.path)
             report = {"file": r["file"].name, "bytes": r["file"].stat().st_size, "detail": r["detail"], "canaries": r["canaries"]}

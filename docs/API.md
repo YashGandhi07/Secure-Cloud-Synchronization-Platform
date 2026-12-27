@@ -23,9 +23,11 @@ Headers: `apikey: <publishable key>` (not a secret) and `Authorization: Bearer <
 | `sync_report` | `app, failure` | `offline`, `refused`, `storage`, `decrypt` or `other` |
 | `file_path` | `app, sha256` | Where to download it: `GET PROJECT/storage/v1/object/authenticated/files/<path>` |
 | `app_config` | `app, version, install` | Public, no account. Versions, flags, notice. Never put secrets in it |
-| `admin` | `what, args` | The portal's door |
+| `feedback_send` | `app, kind, message` | `problem`, `idea` or `other`; at most 10 a day |
+| `admin`, `beta` | `what, args` | The portal's doors |
 
 - Upload a piece: `PUT PROJECT/functions/v1/files/{app}/{sha256}`, at most 4 MB.
+- With a code from the administrator, not signed in: `POST PROJECT/functions/v1/account/join {"code", "email", "password", "notice", "adult": true}`, `POST .../account/reset {"code", "password"}`.
 - Lost authenticator: `POST PROJECT/functions/v1/account/recover {"code"}`. Delete the account: `DELETE PROJECT/functions/v1/account {"password"}`.
 - Live: join the private Realtime channel `sync:<user id>:<app>`; the event `changed` means "pull now".
 

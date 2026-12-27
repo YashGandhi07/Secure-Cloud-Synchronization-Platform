@@ -77,7 +77,7 @@ export TARGET_DB_URL=... TARGET_URL=https://NEW.supabase.co TARGET_SECRET_KEY=..
 .venv/bin/python backup/cloud_backup.py restore ~/PersonalCloud-Backups/supabase/NAME.pcbak
 ```
 
-It refuses a target that has accounts or other migrations.
+It refuses a target that has accounts or other migrations. An account deleted after the backup was made comes back: ask, and delete it again.
 
 ## Is a backup trustworthy?
 

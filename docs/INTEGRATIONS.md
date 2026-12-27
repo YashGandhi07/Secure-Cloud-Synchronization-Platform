@@ -6,7 +6,7 @@ Each application is its own repository, uses only the documented API, and keeps 
 |---|---|---|
 | NORTHFLINT | `bridges/northflint.py` runs its collector and sends CPU and memory readings. NORTHFLINT isn't changed and stays loopback-only | **Connected**, with its own credential (`metrics`). Runs while you run it |
 | IntegrityCore | `integritycore cloud URL` in its own repository, over the [verifier contract](API.md) | **Connected**: 24 copies correct, 0 wrong, 0 missing on 27 December 2026 |
-| Notes | `examples/notes`, the reference application | Example, local |
+| Notes | `examples/notes`, the reference application, and what beta testers use | Local; the public page isn't deployed yet ([beta](BETA.md)) |
 | LYRA | Not connected, by the owner's decision. The server refuses to synchronise it | Independent. Nothing in LYRA was changed |
 
 ## Running NORTHFLINT's bridge

@@ -15,12 +15,65 @@
     <label>Password <input name="password" type="password" autocomplete="current-password" minlength="12" required></label>
     <label id="code" hidden>Code from your authenticator <input name="code" inputmode="numeric" autocomplete="one-time-code"></label>
     <label class="agree"><input name="agree" type="checkbox" required> Keep a copy of my notes on the server. Turning this off later erases it there.</label>
-    <div><button value="in">Sign in</button> <button value="new" class="quiet">Create account</button></div>
+    <div><button>Sign in</button></div>
     <p id="problem" role="alert"></p>
   </form>
-  <div id="signed" hidden><button id="off" class="quiet" type="button">Stop syncing and erase the server's copy</button> <button id="out" class="quiet" type="button">Sign out</button></div>
+  <div id="others">
+    <details><summary>I have an invitation code</summary>
+      <form id="join">
+        <label>Invitation code <input name="code" autocomplete="off" required></label>
+        <label>Email <input name="email" type="email" autocomplete="username" required></label>
+        <label>New password, at least 12 characters <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label>
+        <p>Keep the password in a password manager: we can't send emails, so a forgotten one can only be replaced with a code from the person who invited you.</p>
+        <label class="agree"><input name="adult" type="checkbox" required> I am 18 or older.</label>
+        <label class="agree"><input name="agree" type="checkbox" required> <span>I have read the <a href="/privacy" target="_blank">privacy notice</a> and agree that a copy of my notes is kept on the server. I can turn this off at any time.</span></label>
+        <div><button>Join the beta</button></div>
+        <p class="problem" role="alert"></p>
+      </form>
+    </details>
+    <details><summary>I have a code for a new password</summary>
+      <form id="reset">
+        <label>Code <input name="code" autocomplete="off" required></label>
+        <label>New password, at least 12 characters <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label>
+        <div><button>Change password</button></div>
+        <p class="problem" role="alert"></p>
+      </form>
+    </details>
+  </div>
+  <div id="signed" hidden>
+    <button id="out" class="quiet" type="button">Sign out</button>
+    <details><summary>Send feedback</summary>
+      <form id="feedback">
+        <label>What is it? <select name="kind"><option value="problem">Something doesn't work</option><option value="idea">An idea</option><option value="other">Something else</option></select></label>
+        <label>Tell us. Please don't include private details. <textarea name="message" maxlength="2000" rows="4" required></textarea></label>
+        <div><button>Send</button></div>
+        <p class="problem" role="alert"></p>
+      </form>
+    </details>
+    <details><summary>My data</summary>
+      <div class="data">
+        <button id="export" class="quiet" type="button">Download my data</button>
+        <button id="off" class="quiet" type="button">Stop syncing and erase the server's copy</button>
+        <form id="delete">
+          <p>Deleting the account erases it and everything in it on the server at once. The notes on this device stay here.</p>
+          <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+          <div><button>Delete my account</button></div>
+          <p class="problem" role="alert"></p>
+        </form>
+      </div>
+    </details>
+  </div>
   <form id="add"><label class="hidden" for="title">Title</label><input id="title" placeholder="A new note" maxlength="80" required><button>Add</button></form>
   <ul id="notes"></ul>
+  <details id="device"><summary>Remove my notes from this device</summary>
+    <form id="erase">
+      <p>For a computer that others use, too, or before somebody else signs in here. Notes that are only on this device are lost; what the server has stays there.</p>
+      <label class="agree"><input name="sure" type="checkbox" required> Remove all notes from this device.</label>
+      <div><button>Remove</button></div>
+      <p class="problem" role="alert"></p>
+    </form>
+  </details>
 </main>
+<footer><a href="/privacy">Privacy notice</a></footer>
 <script type="module" src="notes.js"></script>
 </html>

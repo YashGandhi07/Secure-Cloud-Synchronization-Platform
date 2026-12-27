@@ -87,6 +87,10 @@ public actor Cloud {
             let challenge = try await send("POST", "/auth/v1/factors/\(factor)/challenge", [:], token: token)["id"] ?? .null
             r = try await send("POST", "/auth/v1/factors/\(factor)/verify", ["challenge_id": challenge, "code": .string(secondFactor)], token: token)
         }
+        if let before = try state("person"), before != r["user"]?["id"]?.text {         // or one person's unsent data would go into the other's account
+            _ = try await send("POST", "/auth/v1/logout?scope=local", nil, token: r["access_token"]?.text)
+            throw CloudError(status: 409, message: "This device holds another account's data. Erase it here first.")
+        }
         try keep(r)
         _ = try await rpc("device_hello", ["name": .string(device), "app": .string(app)])
         return true
