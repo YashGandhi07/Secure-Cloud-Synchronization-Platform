@@ -337,26 +337,35 @@ class Cloud:
         theirs = json.dumps(packed["value"], sort_keys=True) if packed else None
         if row and c["version"] <= row[2]:
             return
-        value, dirty, blobs = theirs, 0, c["blobs"]
-        base, was = (row[3], row[5]) if row else (None, 0)
-        older = was and c["version"] <= was                      # this device has seen a later version than the restored server offers
-        if older and datetime.fromisoformat(c["updated_at"]) <= datetime.fromisoformat(self._get("restored")):
-            if row[1] != theirs:                                 # straight from the backup: this device's copy, or deletion, is the newer one
-                value, dirty, blobs = row[1], 1, self._blobs(c["id"]) if row[1] else []
-        elif row and row[4] and row[1] != theirs:
-            if older:
-                base = None                                      # edited since the restore, on top of something old: neither side simply wins
-            if theirs is None and row[1] == base:
-                value = None
-            elif theirs is None or row[1] is None:                 # an edit beats a deletion: nothing typed is ever lost
-                value = row[1] if theirs is None else theirs
-            else:
-                value = json.dumps(self.merge(json.loads(base) if base else None, json.loads(row[1]), json.loads(theirs)), sort_keys=True)
-            dirty = int(value != theirs)
-            blobs = list(dict.fromkeys(json.loads(value)["pieces"])) if value and dirty and c["blobs"] else c["blobs"] if not dirty else self._blobs(c["id"])
+        value, blobs = theirs, c["blobs"]
+        if row:
+            mine = self._blobs(c["id"])
+            _, held, _, base, dirty, was = row
+            value = self._settle(c, theirs, held, base, dirty, was, is_file=bool(mine or c["blobs"]), here=all((self.pieces / h).exists() for h in mine))
+            if value != theirs:
+                blobs = mine if value else []
         self.db.execute("""insert into items (id, name, kind, value, version, base, dirty, edit, blobs) values (?, ?, ?, ?, ?, ?, ?, 1, ?) on conflict (id) do update set
             name = excluded.name, kind = excluded.kind, value = excluded.value, version = excluded.version, base = excluded.base, dirty = excluded.dirty, edit = edit + 1, blobs = excluded.blobs, was = 0""",
-                        (c["id"], name, c.get("kind", "setting"), value, c["version"], theirs, dirty, json.dumps(blobs)))
+                        (c["id"], name, c.get("kind", "setting"), value, c["version"], theirs, value != theirs, json.dumps(blobs)))
+
+    def _settle(self, c: dict, theirs: str | None, mine: str | None, base: str | None, dirty: int, was: int, is_file: bool, here: bool) -> str | None:
+        """What this device holds once it has met the server's version. If that differs from `theirs`, it has to be sent."""
+        older = was and c["version"] <= was                      # this device has seen a later version than the restored server offers
+        if older and datetime.fromisoformat(c["updated_at"]) <= datetime.fromisoformat(self._get("restored")):
+            return mine                                          # straight from the backup: this device's copy, or deletion, is the newer one
+        if not dirty or mine == theirs:
+            return theirs
+        if older:
+            base = None                                          # edited since the restore, on top of something old: neither side simply wins
+        if not here:
+            return theirs                                        # a file this device only knows of: it wasn't changed here, and couldn't be sent
+        if theirs is None:
+            return None if mine == base else mine                # an edit beats a deletion: nothing typed is ever lost
+        if mine is None:
+            return theirs
+        if is_file:
+            return mine                                          # as a whole: a mixture of two files is neither. The other stays in the history
+        return json.dumps(self.merge(json.loads(base) if base else None, json.loads(mine), json.loads(theirs)), sort_keys=True)
 
     def _blobs(self, item: str) -> list[str]:
         with self.lock:

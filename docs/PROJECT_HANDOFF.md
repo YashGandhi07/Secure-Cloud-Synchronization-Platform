@@ -57,6 +57,8 @@ Live on Supabase's Free plan, private, no real users. What is verified, partial 
 | The consistency test failed only at GitHub, on files left by other tests | A test makes its own starting point |
 | Two rules of the client could be broken without any test failing | Passing tests say little until you have seen them fail |
 | A lock could be removed and "its" test stayed green, because the rate limiter locked, too | A test can pass for another reason than you think |
+| Two devices replaced a file, and the merge mixed the pieces of one with the size of the other. 10,000 random histories hadn't noticed: none contained a file | A simulator finds only what it is allowed to do. Ask what it leaves out |
+| A device that knew a file only by name insisted on it for ever, though it could never send it | Knowing of something isn't having it |
 
 ## What is yours
 

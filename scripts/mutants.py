@@ -59,8 +59,10 @@ CLIENT = [                                                       # noticed by 30
                     for c"""),
     ("an edit during a push is forgotten", "dirty = (edit <> ?)", "dirty = (edit <> ? and 0)"),
     ("the base isn't updated", "set version = ?, base = ?, was", "set version = ?, base = coalesce(base, ?), was"),
-    ("the server's copy simply wins", "elif row and row[4] and row[1] != theirs:", "elif False:"),
+    ("the server's copy simply wins", "if not dirty or mine == theirs:", "if True:"),
     ("the merge drops the other side", "                v = t\n            elif t == b:", "                v = m\n            elif t == b:"),
+    ("two versions of a file are mixed", "if is_file:", "if False:"),
+    ("a file known only by name isn't given up", "if not here:", "if False:"),
     ("an older version replaces a newer one", 'if row and c["version"] <= row[2]:', "if False:"),
     ("a new permission isn't noticed", 'if self._get("granted") not in (None, granted):', "if False:"),
 ]

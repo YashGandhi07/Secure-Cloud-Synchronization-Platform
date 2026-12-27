@@ -163,6 +163,10 @@ def test_errors_never_quote_what_was_sent(ana):
     assert api("GET", "/v1/nothing").status == 404 and api("GET", "/v1/verify/canaries/../../x").status in (401, 404)
 
 
+def test_an_unreadable_address_is_the_callers_mistake():
+    assert api("GET", "/v1/apps/%ZZ/config").status == 400          # not a 500, which would raise an incident
+
+
 def test_large_requests_are_cut_off(credential):
     assert api("POST", "/v1/ingest/metrics", credential("northflint", "metrics"), raw=b"{" + b" " * 30_000 + b"}").status == 413
 

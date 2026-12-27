@@ -9,6 +9,7 @@
 | 12 hours of changes, sometimes many more, can be missing on the server after a total loss | A backup every 12 hours, started by GitHub's schedule, which isn't punctual | Devices bring them back |
 | No push while an application is closed | Paid Apple account | It catches up when opened |
 | Text changed on two devices: one version wins, unless the application says otherwise | Fields are merged, not letters | The other version stays in the history |
+| After sync was switched off and on, an old file on one device can win over a newer one from another | The server's copy and its version numbers were erased, so nothing says which is newer | The other one stays in the history |
 | 2,000 items per person and application | A small database shared by all | |
 | Deleting is final after 90 days | Retention | |
 | One region, one administrator, no outside review | Budget | See [the threat model](THREAT_MODEL.md) |

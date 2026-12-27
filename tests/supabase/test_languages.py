@@ -171,6 +171,54 @@ def test_files_between_languages(devices, tmp_path):
             assert out.read_bytes() == data, f"{sender} to {receiver}"
 
 
+@pytest.mark.parametrize("case", ["same size as before", "a plain value instead"])
+def test_a_file_changed_on_two_devices_is_never_mixed(devices, tmp_path, case):
+    """Merged field by field, one device's pieces would meet the other's size. In every language, the later device's version wins whole."""
+    def file(d, name, data):
+        (tmp_path / "in").write_bytes(data)
+        d.put_file(name, tmp_path / "in") if isinstance(d, Cloud) else d("put_file", name=name, path=str(tmp_path / "in"))
+    for late in devices:
+        first = next(d for name, d in devices.items() if name != late)
+        file(first, late, b"a" * 1000)
+        for d in devices.values():
+            d.sync()
+        file(first, late, b"b" * 2000)
+        first.sync()
+        file(devices[late], late, b"c" * 1000) if case.startswith("same") else devices[late].put(late, {"note": 1})
+        for d in [devices[late], *devices.values()]:
+            d.sync()
+        for name, d in devices.items():
+            if case.startswith("same"):
+                out = tmp_path / "out"
+                d.get_file(late, out) if isinstance(d, Cloud) else d("get_file", name=late, path=str(out))
+                assert out.read_bytes() == b"c" * 1000 and d.get(late)["size"] == 1000, (late, name)
+            else:
+                assert d.get(late) == {"note": 1}, (late, name)
+
+
+def test_a_file_known_only_by_name_gives_way(devices, tmp_path):
+    """The server's copy was erased, and one device never opened the file: it can't send it, and must take the new one."""
+    def file(d, name, data):
+        (tmp_path / "in").write_bytes(data)
+        d.put_file(name, tmp_path / "in") if isinstance(d, Cloud) else d("put_file", name=name, path=str(tmp_path / "in"))
+    def allow(d):
+        d.allow_sync("test") if isinstance(d, Cloud) else d("allow")
+    for reader in devices:
+        writer = next(d for name, d in devices.items() if name != reader)
+        file(writer, reader, f"old {reader}".encode())              # other bytes for each: a device mustn't have them from an earlier round
+        for d in devices.values():
+            d.sync()
+        devices[reader].stop_sync()
+        for d in devices.values():
+            allow(d)
+        file(writer, reader, b"new and longer")
+        for d in [writer, devices[reader], *devices.values(), devices[reader]]:
+            d.sync()
+        out = tmp_path / "out"
+        devices[reader].get_file(reader, out) if isinstance(devices[reader], Cloud) else devices[reader]("get_file", name=reader, path=str(out))
+        assert out.read_bytes() == b"new and longer" and devices[reader].pending() == 0, reader
+
+
 def test_changes_arrive_live_in_every_language(devices, programs, tmp_path):
     p = devices["python"]
     for name in programs:                                        # the proxy above doesn't carry WebSockets, so this goes straight to the stack
