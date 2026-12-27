@@ -35,7 +35,7 @@ A change is `{"id": uuid, "kind": "setting", "base_version": 0, "body": base64 o
 
 ## For machines and programs
 
-Base `PROJECT/functions/v1/api`, with `Authorization: Bearer <credential>` made in the portal. The paths are the same as on Azure, so existing programs only need the new base address.
+Base `PROJECT/functions/v1/api`, with `Authorization: Bearer <credential>` made in the portal. The paths don't change within a version.
 
 | Scope | Call |
 |---|---|

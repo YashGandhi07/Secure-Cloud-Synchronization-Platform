@@ -10,9 +10,9 @@ Limits read from supabase.com/pricing on 26 December 2026. The portal's page Lim
 | 500,000 function calls a month | Counted. Sync itself doesn't use them, only uploads and machines. One machine reporting every 30 seconds uses 86,400 |
 | 200 live connections, 2 million messages | Beyond that, devices ask every 5 seconds instead |
 | Paused after a week without use | The check from GitHub every 2 hours is use. GitHub itself stops schedules after 60 days without a commit, so commit or press "Run workflow" now and then. A paused project is started again in the dashboard |
-| No backups | We make our own, see [operations](OPERATIONS.md) |
+| No backups | We make our own, see [disaster recovery](DISASTER_RECOVERY.md) |
 | Logs for one day | Our own security events are kept 180 days, administrator actions 400 days |
-| Shared processor, 500 MB memory | See the measured times in the [completion report](DEPLOYMENT_REPORT.md) |
+| Shared processor, 500 MB memory | See the [measured times](BENCHMARKS.md) |
 
 ## Not possible on this plan
 
