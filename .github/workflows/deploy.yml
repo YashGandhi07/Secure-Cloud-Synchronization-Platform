@@ -1,22 +1,19 @@
-# Manual on purpose. The chosen GitHub environment decides which Azure identity is used; protect "prod" with a required reviewer.
+# Migrations, settings and functions to Supabase. Manual on purpose; protect the environment "supabase" with a required reviewer.
+# SUPABASE_ACCESS_TOKEN opens the whole Supabase account: keep it in that environment only, never as a repository secret.
 name: Deploy
 on:
   workflow_dispatch:
-    inputs:
-      environment: { type: choice, options: [dev, prod], required: true }
-      action: { type: choice, options: [deploy, rollback], required: true }
-permissions: { contents: read, id-token: write }
-concurrency: { group: "deploy-${{ inputs.environment }}", cancel-in-progress: false }
+permissions: { contents: read }
+concurrency: { group: deploy, cancel-in-progress: false }
 jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
   deploy:
+    needs: test
     runs-on: ubuntu-latest
-    environment: ${{ inputs.environment }}
-    timeout-minutes: 30
-    env: { ACTION: "${{ inputs.action }}", GROUP: "${{ vars.RESOURCE_GROUP }}", VM: "${{ vars.VM }}", RELEASES: "${{ vars.RELEASES }}" }
+    environment: supabase
+    timeout-minutes: 15
+    env: { SUPABASE_ACCESS_TOKEN: "${{ secrets.SUPABASE_ACCESS_TOKEN }}", PROJECT: "${{ vars.SUPABASE_PROJECT }}", DEPLOY_TOKEN: "${{ secrets.DEPLOY_TOKEN }}" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - if: inputs.action == 'deploy'
-        run: scripts/test.sh
-      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
-        with: { client-id: "${{ vars.DEPLOY_IDENTITY }}", tenant-id: "${{ vars.TENANT }}", subscription-id: "${{ vars.SUBSCRIPTION }}" }
-      - run: scripts/azure-deploy.sh "$ACTION" "$(git rev-parse --short=12 HEAD)"
+      - run: scripts/deploy.sh "$PROJECT"

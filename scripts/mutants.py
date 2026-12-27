@@ -1,64 +1,100 @@
-"""Breaks one security rule at a time and checks that the test suite notices. Works on copies; the project is never edited."""
-import shutil
+"""Breaks one security rule at a time in the local Supabase and checks that the test suite notices. Needs scripts/dev.sh up.
+
+Each function or policy is replaced, tested and put back; the project's files are never edited."""
+import re
 import subprocess
 import sys
-import tempfile
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tests/supabase"))
+import psycopg
+from conftest import DB
+
+SQL = "\n".join(p.read_text() for p in sorted((ROOT / "supabase/migrations").glob("*.sql")))
+SYNC, ACCOUNTS, OPS = "test_sync.py", "test_accounts.py", "test_operations.py"
+# (what is broken, the function, old, new, tests)
 MUTANTS = [
-    ("consent not required", "app/routes_apps.py", "if not conn.execute(\"select 1 from consents where app = %s and revoked_at is null\", (app,)).fetchone():", "if False:"),
-    ("conflicts overwrite", "app/routes_apps.py", "if version != ch.base_version:", "if False:"),
-    ("writers not ordered", "app/routes_apps.py", "app = %s for update\", (uid, app)", "app = %s\", (uid, app)"),
-    ("plaintext accepted where devices encrypt", "app/routes_apps.py", 'if app["sync_mode"] == "encrypted":', "if False:"),
-    ("app tokens accepted by platform", "app/security.py", 'audience="platform",\n', 'audience=["platform", "northflint"],\n'),
-    ("codes reusable", "app/security.py", "(last_step is None or s > last_step) and ", "", ("app/routes_auth.py", " and coalesce(mfa_last_step, 0) < %s returning id\", (step, user[\"id\"], step)", " returning id\", (step, user[\"id\"])")),
-    ("files readable across applications", "app/routes_apps.py", "select object from blobs where app = %s and sha256 = %s\", (app, sha256)", "select object from blobs where sha256 = %s\", (sha256,)"),
-    ("file isolation policy missing", "migrations/0001_initial.sql", "create policy own on blobs using (user_id = current_uid())", "create policy own on blobs using (true)"),
-    ("garbage collector ignores history", "app/worker.py", "b.sha256 = any(h.blobs)", "false"),
-    ("stolen refresh tolerated", "app/routes_auth.py", "stolen = bool(s) and s[\"refresh_hash\"] != old and s[\"received\"]", "stolen = False"),
-    ("admin without second factor", "app/deps.py", 'if not user["mfa_enabled"] or not fresh or not fresh["ok"]:', "if False:"),
-    ("admin role unchecked", "app/deps.py", 'if user["role"] != "admin":', "if False:"),
-    ("scopes ignored", "app/deps.py", "and %s = any(scopes)", "and %s is not null"),
-    ("sync isolation policy missing", "migrations/0001_initial.sql", "create policy own on sync_items using (user_id = current_uid())", "create policy own on sync_items using (true)"),
-    ("audit log editable", "migrations/0001_initial.sql", "revoke update, delete, truncate on audit_log, security_events from platform_api;", ""),
-    ("truncation unnoticed", "app/backup.py", "_aad(file_id, index, not header)", "_aad(file_id, index, False)"),
-    ("drill trusts exit code", "app/backup.py", '.get(t) != restored.get(t)]', '.get(t) == "never"]'),
-    ("reply before commit", "app/deps.py", 'SIGNED_IN, ADMIN = Depends(caller, scope="function"), Depends(admin, scope="function")', 'SIGNED_IN, ADMIN = Depends(caller), Depends(admin)',
-     ("app/deps.py", 'ADMITTED = Depends(admitted, scope="function")', 'ADMITTED = Depends(admitted)')),
-    ("held and short connections share a pool", "app/db.py", "pool(held).connection()", "pool(True).connection()"),
-    ("nobody queues for a connection", "app/deps.py", "asyncio.Semaphore(db.HELD)", "asyncio.Semaphore(999)"),
-    ("uptime ignores a silent worker", "app/main.py", "last_seen > now() - interval '5 minutes'", "true"),
-    ("uptime reveals attacks", "app/main.py", " and subject not like 'security:%'", ""),
-    ("one kind of account can take over another", "app/manage.py", " where users.role = excluded.role", ""),
-    ("error text leaked", "app/main.py", 'where = f"{type(e).__name__} at', 'where = f"{e} {type(e).__name__} at'),
+    ("ended sessions still work", "cloud.person", "where s.id = (claims ->> 'session_id')::uuid and s.user_id = uid", "right join (select 1) x on true where true", ACCOUNTS),
+    ("suspension ignored", "cloud.person", "(u.banned_until is null or u.banned_until < now())", "true", ACCOUNTS),
+    ("second factor not asked for", "cloud.person", "<> 'aal2'", "= 'never'", ACCOUNTS),
+    ("stolen refresh token tolerated", "cloud.person", "bool_or(not r.revoked)", "true", ACCOUNTS),
+    ("consent not required", "cloud.consented", "if not exists", "if false and not exists", SYNC),
+    ("conflicts overwrite", "public.sync_push", "if current_version <> (ch ->> 'base_version')::int then", "if false then", SYNC),
+    ("writes ignore a withdrawal in progress", "public.sync_push", "h.app = a.id for update;", "h.app = a.id;", SYNC),
+    ("consent checked before the lock", "public.consent_withdraw", "for update;", ";", SYNC),
+    ("plaintext accepted where devices encrypt", "cloud.decode_change", "if mode = 'encrypted' then", "if false then", SYNC),
+    ("card data accepted", "cloud.decode_change", "'cvv', ", "", SYNC),
+    ("half-finished uploads count", "public.sync_push", "and b.ready and", "and", SYNC),
+    ("arrival of contents not checked", "public.file_done", "or not cloud.object_exists(path)", "", SYNC),
+    ("no storage quota", "public.file_begin", "used + bytes > 200000000", "false", SYNC),
+    ("files readable across applications", "public.file_path", "and b.app = app ", "", SYNC),
+    ("garbage collector ignores history", "cloud.tidy", "b.sha256 = any (h.blobs)", "false", SYNC),
+    ("history without limit", "public.sync_push", "h.version <= current_version - 10", "false", SYNC),
+    ("no rate limit", "cloud.within_limit", "return n <= most;", "return true;", SYNC),
+    ("recovery codes reusable", "public.recovery_code_use", "and r.used_at is null", "", ACCOUNTS),
+    ("recovery codes of others accepted", "public.recovery_code_use", "where r.user_id = person and r.used_at is null\n    and r.code_hash = encode(sha256(convert_to(person ||", "where r.used_at is null\n    and r.code_hash = encode(sha256(convert_to(r.user_id ||", ACCOUNTS),
+    ("recovery codes can be guessed", "public.recovery_code_use", "person::text, 10, 900", "person::text, 10000, 900", ACCOUNTS),
+    ("others' devices can be ended", "public.device_end", " and s.user_id = uid", "", ACCOUNTS),
+    ("anyone may administer", "public.admin", "if not exists (select 1 from cloud.admins", "if false and not exists (select 1 from cloud.admins", OPS),
+    ("administration without second factor", "public.admin", "if auth.jwt() ->> 'aal' is distinct from 'aal2' or", "if false and", OPS),
+    ("changes not recorded", "public.admin", "perform cloud.audit(what, about, args - 'id');", "", OPS),
+    ("portal shows addresses", "public.admin", "left(u.email, 2) || '***@' || split_part(u.email, '@', 2)", "u.email", OPS),
+    ("scopes ignored", "public.machine", "and scope = any (c.scopes)", "", OPS),
+    ("revoked credentials work", "public.machine", "and c.revoked_at is null ", "", OPS),
+    ("machines can pose as others", "public.ingest", "if owner_app <> app then", "if false then", OPS),
+    ("old readings accepted", "public.ingest", "t not between now() - interval '24 hours'", "t not between now() - interval '24 years'", OPS),
+    ("uptime ignores silent monitoring", "public.uptime", "interval '5 minutes'", "interval '5 years'", OPS),
+    ("old backups unnoticed", "cloud.watch", "coalesce(age, 0) > 14", "coalesce(age, 0) > 1400", OPS),
+]
+STATEMENTS = [
+    ("sync isolation policy missing", "alter policy own on cloud.sync_items using (true) with check (true)", "sync_items", SYNC),
+    ("file isolation policy missing", "alter policy own on cloud.blobs using (true) with check (true)", "blobs", SYNC),
+    ("a function open to everybody", "grant execute on function public.backup_state() to anon", "revoke execute on function public.backup_state() from anon", OPS),
+    ("a table without protection", "alter table cloud.admins disable row level security", "alter table cloud.admins enable row level security", OPS),
 ]
 
 
-def run(m) -> tuple[str, bool, str]:
-    name, *first, extra = m if len(m) == 5 else (*m, None)
-    with tempfile.TemporaryDirectory() as tmp:
-        shutil.copytree(ROOT / "platform", f"{tmp}/platform", ignore=shutil.ignore_patterns(".venv", "__pycache__"))
-        shutil.copytree(ROOT / "scripts", f"{tmp}/scripts")
-        for file, old, new in filter(None, (first, extra)):
-            p = Path(tmp, "platform", file)
-            text = p.read_text()
+def source(name: str) -> str:
+    m = re.search(rf"create function {re.escape(name)}\(.*?(?:\n?end )?\$\$;", SQL, re.S)
+    text = m[0]
+    if text.count("$$") != 2:
+        raise SystemExit(f"{name}: not one function")
+    return text.replace("create function", "create or replace function", 1)
+
+
+def policy(table: str) -> str:
+    with psycopg.connect(DB) as c:
+        q, w = c.execute("select qual, with_check from pg_policies where schemaname = 'cloud' and tablename = %s and policyname = 'own'", (table,)).fetchone()
+    return f"alter policy own on cloud.{table} using ({q})" + (f" with check ({w})" if w else "")
+
+
+def attempt(name: str, broken: str, whole: str, tests: str) -> bool:
+    with psycopg.connect(DB, autocommit=True) as c:
+        c.execute(broken)
+        try:
+            r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "--tb=no", str(ROOT / "tests/supabase" / tests)], capture_output=True, text=True, cwd=ROOT)
+        finally:
+            c.execute(whole)
+    failed = [x.split("::")[1].split(" - ")[0] for x in r.stdout.splitlines() if x.startswith("FAILED")]
+    print("caught  " if failed else "SURVIVED", name, "|", ", ".join(failed) or r.stdout[-200:].strip(), flush=True)
+    return bool(failed)
+
+
+def main() -> int:
+    only, results = sys.argv[1] if len(sys.argv) > 1 else "", []
+    for name, function, old, new, tests in MUTANTS:
+        if only in name:
+            text = source(function)
             if text.count(old) != 1:
-                return name, False, f"pattern found {text.count(old)} times"
-            p.write_text(text.replace(old, new))
-        script = Path(tmp, "scripts/test.sh")
-        tag = "mut" + str(abs(hash(name)))[:8]
-        script.write_text(script.read_text().replace("personal-cloud/platform:test", f"personal-cloud/{tag}").replace("pc-test-$$", f"pc-{tag}").replace("pytest -q", "pytest -q -x").replace("ruff check --no-cache --output-format concise app tests && ", ""))
-        r = subprocess.run(["bash", str(script)], capture_output=True, text=True)
-        subprocess.run(["docker", "rmi", "-f", f"personal-cloud/{tag}"], capture_output=True)
-        failed = [line.split(" - ")[0] for line in r.stdout.splitlines() if line.startswith("FAILED")]
-        return name, bool(failed), ", ".join(f.split("::")[-1] for f in failed[:2]) or (r.stdout + r.stderr)[-300:]
+                raise SystemExit(f"{name}: pattern found {text.count(old)} times")
+            results.append(attempt(name, text.replace(old, new), text, tests))
+    for name, broken, whole, tests in STATEMENTS:
+        if only in name:
+            results.append(attempt(name, broken, whole if " " in whole else policy(whole), tests))
+    print(sum(results), "of", len(results), "caught")
+    return not all(results)
 
 
 if __name__ == "__main__":
-    with ThreadPoolExecutor(5) as pool:
-        results = list(pool.map(run, [m for m in MUTANTS if len(sys.argv) < 2 or sys.argv[1] in m[0]]))
-    for name, caught, detail in results:
-        print("caught  " if caught else "SURVIVED", name, "|", detail)
-    sys.exit(any(not c for _, c, _ in results))
+    sys.exit(main())

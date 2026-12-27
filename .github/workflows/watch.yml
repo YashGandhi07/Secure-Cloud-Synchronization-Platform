@@ -1,0 +1,46 @@
+# Every two hours, from GitHub's network: is the project well, and is a backup due? A failed run makes GitHub email the
+# repository's owner. The calls also keep a Free project from being paused after a quiet week. Does nothing until the repository
+# variable CLOUD_URL (https://PROJECT.supabase.co/functions/v1/api) is set. GitHub stops schedules after 60 days without a commit.
+name: Watch
+on:
+  schedule: [{ cron: "7 */2 * * *" }]
+  workflow_dispatch:
+    inputs:
+      backup: { type: boolean, default: true, description: "Back up and test a restore now" }
+permissions: { contents: read, actions: read }
+concurrency: { group: watch, cancel-in-progress: false }
+jobs:
+  look:
+    if: vars.CLOUD_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    outputs: { due: "${{ steps.due.outputs.due }}" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: due
+        run: python3 scripts/uptime.py "$URL" --due >> "$GITHUB_OUTPUT"
+        env: { URL: "${{ vars.CLOUD_URL }}", BACKUP_TOKEN: "${{ secrets.BACKUP_TOKEN }}", NOW: "${{ inputs.backup }}" }
+      - run: python3 scripts/uptime.py "$URL"
+        env: { URL: "${{ vars.CLOUD_URL }}" }
+  backup:
+    needs: look
+    if: always() && needs.look.outputs.due == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      API_URL: "${{ vars.CLOUD_URL }}"
+      BACKUP_TOKEN: "${{ secrets.BACKUP_TOKEN }}"
+      BACKUP_KEY: "${{ secrets.BACKUP_KEY }}"
+      SOURCE_DB_URL: "${{ secrets.BACKUP_DB_URL }}"
+      SCRATCH_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.14" }
+      - run: pip install --quiet --no-deps -r backup/requirements.txt
+      # Free private repositories have 500 MB for artifacts. With more files than this, only copies on your own disk hold them all.
+      - run: python backup/cloud_backup.py backup copy --files-limit 60000000
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: supabase-backup, path: copy, retention-days: 7, if-no-files-found: error, compression-level: 0 }
+      - run: scripts/supabase.sh db start
+      - run: python backup/cloud_backup.py drill copy

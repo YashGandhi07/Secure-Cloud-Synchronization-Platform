@@ -3,7 +3,7 @@
 On your Mac, scripts/two-devices.sh makes a folder with everything and waits. Copy the folder to the other computer
 (Mac, Windows or Linux, Python 3.10+, nothing to install) and run there:  python device-test.py
 
-By hand, with an account of your own:  python device-test.py https://SERVER EMAIL one     (on the other: two)
+By hand, with an account of your own:  python device-test.py https://PROJECT.supabase.co PUBLISHABLE_KEY EMAIL one     (on the other: two)
 
 They find each other through the server. Each edits the same item while offline, and prints PASS
 or FAIL with measured times. The two device clocks aren't compared: the time is a round trip on one clock, halved."""
@@ -30,10 +30,10 @@ def wait(cloud, name, wanted, seconds=1800):
     return cloud.get(name)
 
 
-def main(url: str, email: str, me: str, password: str | None = None) -> None:
+def main(url: str, key: str, email: str, me: str, password: str | None = None) -> None:
     other = {"one": "two", "two": "one"}[me]
     folder = Path(tempfile.mkdtemp(prefix="cloud-device-test-"))
-    cloud = Cloud(url, "northflint", folder)
+    cloud = Cloud(url, key, "northflint", folder)
     password = password or os.environ.pop("DEVICE_TEST_PASSWORD", None) or getpass.getpass("Password: ")
     if not cloud.sign_in(email, password, device=f"device test {me}"):
         sys.exit("Use an account without a second factor.")
@@ -102,11 +102,11 @@ if __name__ == "__main__":
     here = Path(__file__).resolve().parent / "account.json"
     if len(sys.argv) == 1 and here.exists():                     # the copied folder, on the other computer
         a = json.loads(here.read_text())
-        main(a["url"], a["email"], "two", a["password"])
+        main(a["url"], a["key"], a["email"], "two", a["password"])
     elif len(sys.argv) == 3 and sys.argv[2] in ("one", "two"):
         a = json.loads(Path(sys.argv[1]).read_text())
-        main(a["url"], a["email"], sys.argv[2], a["password"])
-    elif len(sys.argv) == 4 and sys.argv[3] in ("one", "two"):
+        main(a["url"], a["key"], a["email"], sys.argv[2], a["password"])
+    elif len(sys.argv) == 5 and sys.argv[4] in ("one", "two"):
         main(*sys.argv[1:])
     else:
         sys.exit(__doc__)
