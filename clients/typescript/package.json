@@ -1,0 +1,1 @@
+{ "name": "personal-cloud", "version": "1.0.0", "private": true, "type": "module", "license": "UNLICENSED", "exports": { ".": "./personal-cloud.ts", "./node": "./node-store.ts" }, "engines": { "node": ">=22.6" } }

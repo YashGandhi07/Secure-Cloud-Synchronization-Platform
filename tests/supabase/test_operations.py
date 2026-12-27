@@ -7,7 +7,7 @@ import psycopg
 import pytest
 from conftest import DB, acting, api, change, http, plain
 
-PEOPLE = {"me", "device_hello", "devices", "device_end", "recovery_codes_new", "export_me", "consent_give", "consent_withdraw", "sync_push", "sync_pull",
+PEOPLE = {"me", "backup_time", "device_hello", "devices", "device_end", "recovery_codes_new", "export_me", "consent_give", "consent_withdraw", "sync_push", "sync_pull",
           "sync_versions", "sync_report", "file_begin", "file_done", "file_path", "admin", "app_config"}
 
 
@@ -165,3 +165,17 @@ def test_errors_never_quote_what_was_sent(ana):
 
 def test_large_requests_are_cut_off(credential):
     assert api("POST", "/v1/ingest/metrics", credential("northflint", "metrics"), raw=b"{" + b" " * 30_000 + b"}").status == 413
+
+
+def test_only_a_backup_whose_restore_worked_counts(ana, owner):
+    def add(kind, file, ok, hours):
+        owner.execute("insert into cloud.backups (database, kind, file, ok, started_at) values ('supabase', %s, %s, %s, now() - %s * interval '1 hour')", (kind, file, ok, hours))
+    assert ana.rpc("backup_time").json is None
+    add("backup", "a", True, 5)
+    assert ana.rpc("backup_time").json is None
+    add("drill", "a", True, 4)
+    first = ana.rpc("backup_time").json
+    add("backup", "b", True, 3)
+    add("drill", "b", False, 2)
+    assert first and ana.rpc("backup_time").json == first
+    assert http("POST", "/rest/v1/rpc/backup_time", {}).status == 401

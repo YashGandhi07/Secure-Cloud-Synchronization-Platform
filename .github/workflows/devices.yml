@@ -1,0 +1,16 @@
+# The second computer for scripts/two-devices.sh --github, which starts this and gives it a throwaway account.
+name: Second device
+on:
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  two:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          umask 077; mkdir kit; cp scripts/device-test.py clients/python/personal_cloud.py kit/
+          printf %s "$ACCOUNT" > kit/account.json
+          python3 kit/device-test.py
+        env: { ACCOUNT: "${{ secrets.DEVICE_TEST }}" }
