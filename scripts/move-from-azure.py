@@ -50,6 +50,9 @@ def copy(old, new) -> None:
     for a in old.execute("select id, min_version, latest_version, config from apps where id = any (%s)", (apps,)).fetchall():
         new.execute("update cloud.apps set min_version = %s, latest_version = %s, config = %s where id = %s", (a[1], a[2], psycopg.types.json.Jsonb(a[3]), a[0]))
     new.execute("update cloud.settings set value = %s where key = 'maintenance_notice'", (psycopg.types.json.Jsonb(old.execute("select value from settings where key = 'maintenance_notice'").fetchone()[0]),))
+    # Counters of an app that the new project doesn't have. "old" is the throwaway copy; the archive keeps them.
+    if n := old.execute("delete from sync_stats where app <> all (%s)", (apps,)).rowcount:
+        print(f"sync_stats: {n} rows of apps that don't exist here left out")
     total = 0
     for table in TABLES:
         names = [c for c in columns(new, "cloud", table) if c in columns(old, "public", table)]
