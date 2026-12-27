@@ -8,7 +8,7 @@ Live on Supabase's Free plan, private, no real users. What is verified, partial 
 
 ## Left for you
 
-1. Copy `~/PersonalCloud-Backups` to a disk you unplug, and the backup key to your password manager: `scripts/recovery-secret.sh copy`, then `verify`.
+1. Copy `~/PersonalCloud-Backups` to a disk you unplug, and the backup key to your password manager: `scripts/recovery-secret.sh copy`, then `verify`. The same with `azure-archive-key` and `platform-env` after `copy`, if you want to keep the old Azure version readable.
 2. Turn on two-factor sign-in for Supabase and GitHub.
 3. Make your administrator account ([how](OPERATIONS.md#the-administrator)).
 4. Optional: the daily integrity check ([how](INTEGRATIONS.md)); your own two devices (`scripts/two-devices.sh`).
