@@ -154,7 +154,7 @@ def test_uptime_notices_when_monitoring_stops(owner):
 
 
 def test_the_schedule_is_in_place(owner):
-    assert dict(owner.execute("select jobname, active from cron.job").fetchall()) == {"watch": True, "collect": True, "tidy": True}
+    assert dict(owner.execute("select jobname, active from cron.job").fetchall()) == {"watch": True, "collect": True, "tidy": True, "consistency": True}
 
 
 def test_errors_never_quote_what_was_sent(ana):
