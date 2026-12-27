@@ -27,7 +27,7 @@ jobs:
         with: { deno-version: v2.x }
       - run: deno check */index.ts && deno lint
         working-directory: supabase/functions
-      - run: node --check portal/portal.js && node --check examples/notes/serve.mjs && deno check clients/typescript/personal-cloud.ts && deno lint clients/typescript
+      - run: node --check portal/portal.js && node --check examples/notes/serve.mjs && cd clients/typescript && deno check personal-cloud.ts && deno lint
   swift:
     runs-on: macos-latest
     timeout-minutes: 10
