@@ -1,9 +1,12 @@
-"""Breaks one security rule at a time in the local Supabase and checks that the test suite notices. Needs scripts/dev.sh up.
+"""Breaks one rule at a time, in the local Supabase and in the Python client, and checks that the tests notice. Needs scripts/dev.sh up.
 
-Each function or policy is replaced, tested and put back; the project's files are never edited."""
+Each function or policy is replaced, tested and put back; the client is broken in a copy. The project's files are never edited."""
+import os
 import re
 import subprocess
 import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,6 +50,20 @@ MUTANTS = [
     ("uptime ignores silent monitoring", "public.uptime", "interval '5 minutes'", "interval '5 years'", OPS),
     ("old backups unnoticed", "cloud.watch", "coalesce(age, 0) > 14", "coalesce(age, 0) > 1400", OPS),
 ]
+CLIENT = [                                                       # noticed by 300 random histories (tests/scenarios.py)
+    ("position stored before the data", """                self.db.execute("begin immediate")
+                try:
+                    for c""", """                self._set("cursor", str(r["cursor"]))
+                self.db.execute("begin immediate")
+                try:
+                    for c"""),
+    ("an edit during a push is forgotten", "dirty = (edit <> ?)", "dirty = (edit <> ? and 0)"),
+    ("the base isn't updated", "set version = ?, base = ?, was", "set version = ?, base = coalesce(base, ?), was"),
+    ("the server's copy simply wins", "elif row and row[4] and row[1] != theirs:", "elif False:"),
+    ("the merge drops the other side", "                v = t\n            elif t == b:", "                v = m\n            elif t == b:"),
+    ("an older version replaces a newer one", 'if row and c["version"] <= row[2]:', "if False:"),
+    ("a new permission isn't noticed", 'if self._get("granted") not in (None, granted):', "if False:"),
+]
 STATEMENTS = [
     ("sync isolation policy missing", "alter policy own on cloud.sync_items using (true) with check (true)", "sync_items", SYNC),
     ("file isolation policy missing", "alter policy own on cloud.blobs using (true) with check (true)", "blobs", SYNC),
@@ -77,8 +94,22 @@ def attempt(name: str, broken: str, whole: str, tests: str) -> bool:
         finally:
             c.execute(whole)
     failed = [x.split("::")[1].split(" - ")[0] for x in r.stdout.splitlines() if x.startswith("FAILED")]
-    print("caught  " if failed else "SURVIVED", name, "|", ", ".join(failed) or r.stdout[-200:].strip(), flush=True)
+    print("caught  " if failed else "UNCLEAR " if " error" in r.stdout else "SURVIVED", name, "|", ", ".join(failed) or r.stdout[-200:].strip(), flush=True)
     return bool(failed)
+
+
+def client(rule: tuple[str, str, str]) -> bool:
+    name, old, new = rule
+    text = (ROOT / "clients/python/personal_cloud.py").read_text()
+    if text.count(old) != 1:
+        raise SystemExit(f"{name}: pattern found {text.count(old)} times")
+    with tempfile.TemporaryDirectory() as folder:
+        (Path(folder) / "personal_cloud.py").write_text(text.replace(old, new))
+        r = subprocess.run([sys.executable, str(ROOT / "tests/scenarios.py"), "--count", "300", "--jobs", "2"], capture_output=True, text=True, env={**os.environ, "CLIENT": folder})
+    failed = re.search(r"failed: (\d+)", r.stdout)
+    caught = bool(failed and int(failed[1]))
+    print("caught  " if caught else "SURVIVED", name, "|", f"{failed[1]} of 300 histories" if failed else r.stderr[-200:], flush=True)
+    return caught
 
 
 def main() -> int:
@@ -92,6 +123,8 @@ def main() -> int:
     for name, broken, whole, tests in STATEMENTS:
         if only in name:
             results.append(attempt(name, broken, whole if " " in whole else policy(whole), tests))
+    with ThreadPoolExecutor(3) as pool:
+        results += pool.map(client, [c for c in CLIENT if only in c[0]])
     print(sum(results), "of", len(results), "caught")
     return not all(results)
 

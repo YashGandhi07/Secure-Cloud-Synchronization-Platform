@@ -4,12 +4,13 @@
 
 The real Python client talks to the real database functions of the local Supabase over a direct connection, which leaves out HTTP so that
 ten thousand fit into minutes (tests/storm.py does the same over HTTP). In every history devices edit offline; requests get lost on the
-way out or on the way back, arrive twice, or arrive again much later; devices crash and start again from their files; sync is turned
-off and on. At the end all devices and the server must hold the same, every field ever written must exist, and no answer that
+way out or on the way back, arrive twice, or arrive again much later; the person edits while a request is under way; devices crash, also in
+the middle of storing what they received, and start again from their files; sync is turned off and on. At the end all devices and the server must hold the same, every field ever written must exist, and no answer that
 confirmed a version may be contradicted."""
 import argparse
 import json
 import multiprocessing
+import os
 import random
 import shutil
 import subprocess
@@ -24,10 +25,14 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "clients/python"))
+sys.path.insert(0, os.environ.get("CLIENT", str(ROOT / "clients/python")))       # scripts/mutants.py names a broken copy
 from personal_cloud import Cloud, CloudError, Offline
 
 DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+
+
+class Died(BaseException):
+    """The program is gone in the middle of its work."""
 
 
 class Direct(Cloud):
@@ -35,7 +40,13 @@ class Direct(Cloud):
 
     def attach(self, conn, rng: random.Random, seen: Counter, late: list) -> "Direct":
         self.conn, self.rng, self.seen, self.late, self.access, self.calm = conn, rng, seen, late, "direct", False
+        self.type = lambda: None
         return self
+
+    def _receive(self, c):
+        if not self.calm and self.rng.random() < 0.04:
+            raise Died()
+        super()._receive(c)
 
     def _send(self, method, path, body=None, token=None, raw=False, raw_body=None, timeout=30):
         name = path.removeprefix("/rest/v1/rpc/")
@@ -43,6 +54,9 @@ class Direct(Cloud):
             self.seen["never left the device"] += 1
             raise Offline()
         answer = self._run(name, body)
+        if name == "sync_push" and not self.calm and self.rng.random() < 0.15:
+            self.seen["edited during a push"] += 1
+            self.type()
         if name == "sync_push":
             self.late.append(body)
             if not self.calm and self.rng.random() < 0.1:
@@ -81,11 +95,16 @@ def scenario(conn, seed: int, folder: Path) -> Counter:
             d.calm = True
             d.allow_sync("scenario")
             d.calm = False
+
+        def write(n, name, field, value):
+            devices[n].put(name, {**(devices[n].get(name) or {}), field: value})
+            written[name, field] = value
         for step in range(rng.randint(6, 24)):
             n = rng.randrange(len(devices))
             d, name = devices[n], f"item{rng.randrange(4)}"
-            d.put(name, {**(d.get(name) or {}), f"d{n}s{step}": step})
-            written[name, f"d{n}s{step}"] = step
+            write(n, name, f"d{n}s{step}", step)
+            tries = iter(range(100))
+            d.type = lambda n=n, name=name, step=step, tries=tries: write(n, name, f"d{n}s{step}t{next(tries)}", step)
             if rng.random() < 0.2:
                 d.put("gone", {"by": n}) if d.get("gone") is None else d.delete("gone")
             if rng.random() < 0.45:
@@ -93,6 +112,10 @@ def scenario(conn, seed: int, folder: Path) -> Counter:
                     d.sync()
                 except Offline:
                     pass
+                except Died:
+                    seen["crashed while receiving"] += 1
+                    d.db.close()
+                    d = devices[n] = start(folders[n])
             if rng.random() < 0.08:                          # the program dies; only its files are left
                 seen["device crashed"] += 1
                 d.db.close()
