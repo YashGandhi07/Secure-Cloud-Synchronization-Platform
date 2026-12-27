@@ -37,7 +37,8 @@ flowchart LR
 | Time to make a backup | 31 s at GitHub | 26,103 rows, 17 files |
 | Time to restore and compare | 3 s at GitHub once an empty Supabase runs; that takes 99 s to start there | |
 | Backup, reset, restore and compare on the Mac | 23 s | |
-| Recovery time, whole project lost | **not measured.** About 20 minutes by estimate: new project, migrations, restore, new address in the applications | Making a second project was left out, because the plan allows only two and nothing was at stake |
+| Everything lost, on the Mac: empty Supabase, tables, archive, files, first sign-in | 10 s, 27 December: 32 tables, 27,272 rows, 18 files, no difference | `scripts/recovery-exercise.py`; Docker had the images already |
+| Everything lost, at Supabase | **not measured.** About 20 minutes by estimate: new project, migrations, restore, new address in the applications | Making a second project was left out, because the plan allows only two and nothing was at stake |
 
 These are times for 20 MB. They grow with the data.
 
@@ -51,7 +52,7 @@ First: stop and think. Devices keep working without the server, so there is time
 | A person deleted something | The same; a deletion is a version, too | `test_an_item_first_met_as_deleted_can_come_back` |
 | The consistency check found something | Read the incident's detail. Look at the rows it names. Usually one table is right and tells you what the other should be. Correct by a migration or one transaction, never by deleting what doesn't fit | Each kind is caused in a test |
 | Damaged database, project alive | Below, into the same project after emptying it | Locally, `test_server_restored_from_an_older_backup` |
-| Project gone | Below, into a new project | Locally, into an empty stack |
+| Project gone | Below, into a new project | Locally, from nothing: `scripts/recovery-exercise.py` |
 | A migration failed or was cut off | Nothing remains of it. Correct the file, deploy again | `test_deploy.py` |
 | Functions couldn't be sent | The old ones go on running with the new database. Deploy again, or the earlier commit | `test_a_failed_release_stops_and_is_reported` |
 | Backup key lost | Archives are unreadable for ever. Make a new key with `scripts/credentials.py` and a backup at once | |
