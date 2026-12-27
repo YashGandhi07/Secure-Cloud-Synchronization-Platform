@@ -7,7 +7,7 @@
 - **RPO**, recovery point: how much may be missing? Set by how often you back up.
 - **RTO**, recovery time: how long until it works again?
 
-Here: a backup every 12 hours, started by a schedule at GitHub that is meant to run hourly and leaves out many turns: plan for 24 hours for the server alone, and look whether it ran. A restore into an empty
+Here: a backup every 12 hours, asked for by a schedule at GitHub, which leaves out most of its turns, and by a timer on the Mac every three hours. Plan for 24 hours for the server alone, and look whether it ran. A restore into an empty
 Supabase takes 3 seconds for 20 MB, starting that Supabase on GitHub 99 seconds. The whole way to a new project hasn't been measured, and
 the documents say so.
 

@@ -74,6 +74,17 @@ flowchart LR
 3. Backups can be deleted by whoever owns those accounts.
 4. Erased content remains in encrypted archives for 7 days at GitHub, and on the Mac until deleted.
 
+## What Supabase's own check says
+
+`scripts/supabase.sh db advisors --remote --type security`, 27 December 2026: no errors, 12 warnings.
+
+| Warning | Times | Answer |
+|---|---|---|
+| Signed-in people can call functions with higher rights | 9 | Intended: these functions *are* the interface, and each checks who is calling first. A test holds the list |
+| The same without signing in | 1 | Intended: `app_config` tells an application its public settings |
+| `cloud.refuse` has no fixed search path | 1 | It has no higher rights and only raises an error |
+| `pg_net` is in the schema `public` | 1 | Where Supabase installs it. Left, since moving it means installing it again under the minute job |
+
 ## Reviewing it again
 
 Use [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md) after every new function, table or connected application.

@@ -8,11 +8,10 @@ Live on Supabase's Free plan, private, no real users. What is verified, partial 
 
 ## Left for you
 
-1. Decide about deleting the Azure resources.
-2. Copy `~/PersonalCloud-Backups` to a disk you unplug, and the backup key to your password manager: `scripts/recovery-secret.sh copy`, then `verify`.
-3. Turn on two-factor sign-in for Supabase and GitHub.
-4. Make your administrator account ([how](OPERATIONS.md#the-administrator)).
-5. Optional: the daily integrity check ([how](INTEGRATIONS.md)); your own two devices (`scripts/two-devices.sh`).
+1. Copy `~/PersonalCloud-Backups` to a disk you unplug, and the backup key to your password manager: `scripts/recovery-secret.sh copy`, then `verify`.
+2. Turn on two-factor sign-in for Supabase and GitHub.
+3. Make your administrator account ([how](OPERATIONS.md#the-administrator)).
+4. Optional: the daily integrity check ([how](INTEGRATIONS.md)); your own two devices (`scripts/two-devices.sh`).
 
 ## Running it
 
@@ -59,10 +58,11 @@ Live on Supabase's Free plan, private, no real users. What is verified, partial 
 | A lock could be removed and "its" test stayed green, because the rate limiter locked, too | A test can pass for another reason than you think |
 | Two devices replaced a file, and the merge mixed the pieces of one with the size of the other. 10,000 random histories hadn't noticed: none contained a file | A simulator finds only what it is allowed to do. Ask what it leaves out |
 | A device that knew a file only by name insisted on it for ever, though it could never send it | Knowing of something isn't having it |
+| A load test of 45 minutes measured mostly refusals: its sign-ins ended after 15, and the tool looked at the answers only at the end | Look at a long test while it runs |
 
 ## What is yours
 
 Say what you decided and can explain: that devices work offline and nothing syncs without consent; a budget of zero and never lifting the spending limit; PostgreSQL on the same machine when Azure had no capacity, with your
-conditions; the move to Supabase, and that Azure isn't deleted before everything is verified; separate repositories joined by an API; LYRA kept out.
+conditions; the move to Supabase, and that Azure wasn't deleted before everything was verified; separate repositories joined by an API; LYRA kept out.
 
 Be honest about how it was made: with an AI assistant, from your requirements. Claim the decisions you can explain and the parts you have read, changed and run. [Lesson 18](learning/18-system-design-interview.md) helps with the words.

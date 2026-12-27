@@ -16,22 +16,23 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests/live"))
-from people import Project, people
+from people import Person, Project, people
 
 
 class Line:
     """One device's connection, kept open like a real client's."""
 
-    def __init__(self, project: Project, token: str) -> None:
+    def __init__(self, project: Project, person: Person) -> None:
         u = urlsplit(project.url)
         self.make = lambda: (http.client.HTTPSConnection if u.scheme == "https" else http.client.HTTPConnection)(u.hostname, u.port, timeout=30)
-        self.head, self.conn = {"apikey": project.key, "Authorization": f"Bearer {token}", "Content-Type": "application/json"}, None
+        self.key, self.person, self.conn = project.key, person, None
 
     def rpc(self, name: str, **args: object) -> tuple[int | str, dict | None, float]:
         started = time.perf_counter()
         try:
             self.conn = self.conn or self.make()
-            self.conn.request("POST", f"/rest/v1/rpc/{name}", json.dumps(args), self.head)
+            self.conn.request("POST", f"/rest/v1/rpc/{name}", json.dumps(args),
+                              {"apikey": self.key, "Authorization": f"Bearer {self.person.token}", "Content-Type": "application/json"})
             r = self.conn.getresponse()
             body = r.read()
             return r.status, json.loads(body) if r.status == 200 else None, (time.perf_counter() - started) * 1000
@@ -50,6 +51,7 @@ def main() -> None:
     p.add_argument("--people", type=int, default=10)
     p.add_argument("--seconds", type=float, default=40)
     p.add_argument("--pause", type=float, default=5.0)
+    p.add_argument("--renew", type=float, default=600, help="seconds between sign-ins; a token lasts 15 minutes")
     a = p.parse_args()
     if 120 / a.pause * a.devices / a.people > 290:
         p.error("that is more than the 300 requests a minute the server allows each person: more people or a longer pause")
@@ -62,7 +64,7 @@ def main() -> None:
         begin = time.monotonic() + 1
 
         def device(n: int) -> None:
-            line, mine, cursor, i = Line(project, who[n % a.people].token), kept[n], 0, 0
+            line, mine, cursor, i = Line(project, who[n % a.people]), kept[n], 0, 0
 
             def call(name: str, **args: object) -> dict | None:
                 status, r, ms = line.rpc(name, app="northflint", **args)
@@ -86,6 +88,10 @@ def main() -> None:
                 time.sleep(a.pause / 2)
         threads = [threading.Thread(target=device, args=(n,)) for n in range(a.devices)]
         [t.start() for t in threads]
+        while time.monotonic() < begin + a.seconds:
+            time.sleep(min(a.renew, max(0, begin + a.seconds - time.monotonic())))
+            for x in who:
+                x.sign_in()
         [t.join() for t in threads]
 
         lost = 0
