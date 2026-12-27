@@ -8,7 +8,7 @@ api=https://$ref.supabase.co/functions/v1/api
 tell() { [ -z "${DEPLOY_TOKEN:-}" ] || curl -sS -o /dev/null -X POST "$api/v1/ingest/deployments" -H "Authorization: Bearer $DEPLOY_TOKEN" -H 'Content-Type: application/json' -d "{\"version\":\"$version\",\"status\":\"$1\"}" || true; }
 trap 'tell failed' ERR
 scripts/supabase.sh link --project-ref "$ref"
-scripts/supabase.sh db push --yes                 # every migration in one go or none of it; earlier data stays
+scripts/supabase.sh db push --remote --yes                 # every migration in one go or none of it; earlier data stays
 scripts/supabase.sh config push --yes
 scripts/supabase.sh functions deploy --use-api
 for _ in 1 2 3 4 5 6; do
