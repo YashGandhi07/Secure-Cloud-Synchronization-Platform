@@ -36,4 +36,4 @@ scripts/dev.sh down
 
 Clients: [Python](clients/python), [TypeScript](clients/typescript), [Swift](clients/swift). Problems: [how to report them](CONTRIBUTING.md).
 
-The folders `platform`, `infra` and `deploy` belong to the [earlier Azure version](docs/history/README.md) and go when its removal is approved.
+The [earlier Azure version](docs/history/README.md) was retired on 27 December 2026; its code is under the tag `azure-final`.
