@@ -262,6 +262,9 @@ def test_unused_contents_are_collected_and_used_ones_kept(ana, owner, credential
     ("update storage.objects set metadata = metadata || '{\"size\": 1}'", "contents without their stored object"),
     ("delete from cloud.blobs", "stored objects nobody refers to")])
 def test_disagreements_between_records_and_files_are_found(ana, owner, damage, found):
+    owner.execute("set session_replication_role = replica")
+    owner.execute("delete from storage.objects")                                 # what the tests before this one left
+    owner.execute("set session_replication_role = origin")
     h, _ = upload(ana, "northflint", b"contents")
     item = ana.push("northflint", change(plain(1), blobs=[h])).json["applied"][0]
     ana.push("northflint", change(plain(2), item["id"], 1, blobs=[h]), change(plain(3)))
