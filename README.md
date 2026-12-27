@@ -1,26 +1,22 @@
 # PersonalCloud
 
-A small, self-run cloud for my own applications: accounts, consent-based offline-first synchronisation, file storage, configuration, monitoring, tested backups and one management portal. Built for the Azure for Students allowance.
+A small cloud for my own applications: accounts, consent-based offline-first synchronisation, file storage, configuration, monitoring, tested backups and one management portal. Everything runs on Supabase's Free plan.
 
-**Status, 26 December 2026: running on one Azure server in Illinois, tested there with made-up data, closed to new accounts.** It is a student-scale system without redundancy. No outside party has reviewed its security. Results: [completion report](docs/DEPLOYMENT_REPORT.md).
+**Status, 26 December 2026: the Supabase version is built and passes its tests locally and on GitHub. It isn't on the live project yet.** The earlier version still runs on Azure (branch `main`) until its records are moved, compared and its removal is approved. This is a student-scale system, not reviewed by anyone outside.
 
 ```bash
-scripts/dev.sh up                                  # portal http://127.0.0.1:8090/admin, caught email http://127.0.0.1:8025
-scripts/dev.sh manage create-admin you@example.org # asks for a password; the portal then asks for a second factor
+scripts/dev.sh up        # a complete Supabase on this computer (needs Docker, Node and Python 3.12+)
+scripts/dev.sh portal    # the management portal for it: http://127.0.0.1:8099
+scripts/dev.sh test      # everything below, against it
 scripts/dev.sh down
 ```
 
-| Check | What it runs |
+| Check | What it does |
 |---|---|
-| `scripts/test.sh` | Lint and 64 API tests against a real PostgreSQL |
-| `scripts/e2e.sh` | 16 tests of a throwaway copy of the whole stack: killed database, client and API, lost replies, and a server restored from an older backup |
-| `scripts/test-deploy.sh` | 23 checks of the real server script: releases, rollback, crash, and moving the database to another server |
-| `tests/live/` | 13 tests over the internet, and `crash.py`, which crashes the real server while a device writes |
+| `scripts/dev.sh test` | 82 tests against a real local Supabase: sync, accounts, files, administration, isolation, killed parts, disaster restore |
+| `python scripts/mutants.py` | Breaks 35 rules one at a time; the tests must notice each |
 | `scripts/two-devices.sh` | Two real devices, one account: PASS or FAIL |
-| `scripts/uptime.py URL` | The live server, from outside |
-| `scripts/load.py` | Load test that also checks no acknowledged change was lost |
-| `scripts/azure-inspect.py` | What the signed-in Azure subscription allows; read-only |
-| `python3 scripts/mutants.py` | Plants 24 bugs one at a time; the tests must catch each |
-| `cd infra && ../.tools/bin/terraform test` | Infrastructure rules, offline |
+| `scripts/uptime.py URL` | The live project, from outside |
+| `python backup/cloud_backup.py drill FOLDER` | Restores the newest backup and compares every table and file |
 
-Read [docs/PROJECT_HANDOFF.md](docs/PROJECT_HANDOFF.md) first. Then: [architecture](docs/ARCHITECTURE.md), [API](docs/API.md), [security](docs/SECURITY.md), [Azure plan and costs](docs/AZURE_PLAN.md), [operations and recovery](docs/OPERATIONS.md), [applications](docs/INTEGRATIONS.md).
+Read [docs/PROJECT_HANDOFF.md](docs/PROJECT_HANDOFF.md) first. Then: [architecture](docs/ARCHITECTURE.md), [API](docs/API.md), [security](docs/SECURITY.md), [operations and recovery](docs/OPERATIONS.md), [what the Free plan can't do](docs/FREE_PLAN.md), [applications](docs/INTEGRATIONS.md).
