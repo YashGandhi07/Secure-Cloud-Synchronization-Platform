@@ -5,6 +5,7 @@
   BACKUP_KEY                 -> GitHub secret, login keychain; made once and never replaced, because old archives need it
   credential "collect"       -> made and kept inside the database (Vault)
   variable CLOUD_URL         -> GitHub
+  address, publishable key   -> portal/cloud.json (neither is a secret)
 
 Nothing is printed or written to a file. The database only gets the hash of a password. Run it again to replace everything but the key.
 --move runs move-from-azure.py through a role that exists only for that long. Needs "scripts/supabase.sh login" and "gh auth login"."""
@@ -100,6 +101,8 @@ def main() -> None:
     for name, value in (("BACKUP_KEY", key), ("BACKUP_DB_URL", url), ("BACKUP_TOKEN", token)):
         run("gh", "secret", "set", name, text=value)
     run("gh", "variable", "set", "CLOUD_URL", "--body", api)
+    keys = json.loads(run("scripts/supabase.sh", "projects", "api-keys", "--project-ref", a.ref, "--output-format", "json"))["keys"]
+    (ROOT / "portal/cloud.json").write_text(json.dumps({"name": "live", "url": f"https://{a.ref}.supabase.co", "key": next(k["api_key"] for k in keys if k["type"] == "publishable")}))
     print("credentials replaced and stored")
 
 

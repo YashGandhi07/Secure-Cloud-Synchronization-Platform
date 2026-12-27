@@ -102,6 +102,19 @@ def test_turning_sync_off_and_on_again(device, tmp_path):
     assert (tmp_path / "g").read_bytes() == b"contents"
 
 
+def test_an_item_first_met_as_deleted_can_come_back(device):
+    a, b = device(), device()
+    a.put("note", 1)
+    a.sync()
+    a.delete("note")
+    a.sync()
+    b.sync()                                                     # all this device ever hears of it is the deletion
+    a.put("note", 2)
+    a.sync()
+    b.sync()
+    assert b.names() == ["note"] and b.get("note") == 2
+
+
 def test_a_second_factor_is_asked_for(device, tmp_path):
     from conftest import totp
     p = device.person
@@ -310,8 +323,13 @@ def test_the_outside_watch(owner, credential):
 
 
 @pytest.mark.skipif(not (Path.home() / "Documents/aether-x/backend/.venv").exists(), reason="needs NORTHFLINT on this machine")
-def test_northflint_bridge(credential, owner):
-    r = subprocess.run([sys.executable, str(ROOT / "bridges/northflint.py"), "--cloud", f"{URL}/functions/v1/api", "--name", "this-mac", "--once"], capture_output=True, text=True, env={**os.environ, "PC_TOKEN": credential("northflint", "metrics")})
-    assert r.returncode == 0, r.stderr
-    rows = dict(owner.execute("select name, value from cloud.metrics where source = 'this-mac'").fetchall())
+def test_northflint_bridge(credential, owner, tmp_path):
+    def bridge(cloud):
+        return subprocess.run([sys.executable, str(ROOT / "bridges/northflint.py"), "--cloud", cloud, "--name", "this-mac", "--once", "--spool", str(tmp_path / "spool")],
+                              capture_output=True, text=True, env={**os.environ, "PC_TOKEN": credential("northflint", "metrics")})
+    assert "waiting 1" in bridge("http://127.0.0.1:9").stderr                 # no connection: the reading is kept
+    r = bridge(f"{URL}/functions/v1/api")
+    assert r.returncode == 0 and "sent 2, waiting 0" in r.stdout, r.stderr
+    assert owner.execute("select count(distinct at) from cloud.metrics where source = 'this-mac'").fetchone()[0] == 2
+    rows = dict(owner.execute("select name, value from cloud.metrics where source = 'this-mac' order by at").fetchall())
     assert rows["memory.total_bytes"] == os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")

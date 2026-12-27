@@ -234,7 +234,7 @@ class Cloud:
     def _write(self, name: str, kind: str, value: str | None, blobs: str) -> None:
         # The id comes from the name, so two devices that create "theme" offline are editing one item, not two.
         with self.lock:
-            self.db.execute("""insert into items (id, name, kind, value, blobs, dirty, edit) values (?, ?, ?, ?, ?, 1, 1) on conflict (id) do update set
+            self.db.execute("""insert into items (id, name, kind, value, blobs, dirty, edit) values (?, ?, ?, ?, ?, 1, 1) on conflict (id) do update set name = excluded.name,
                 kind = case when excluded.value is null then kind else excluded.kind end, value = excluded.value, blobs = excluded.blobs, dirty = 1, edit = edit + 1""",
                             (str(uuid.uuid5(NAMESPACE, f"{self.app}/{name}")), name, kind, value, blobs))
         self.wake.set()
@@ -323,7 +323,7 @@ class Cloud:
     def _receive(self, c: dict) -> None:
         packed = json.loads(base64.b64decode(c["body"])) if c["body"] else None
         row = self.db.execute("select name, value, version, base, dirty, was from items where id = ?", (c["id"],)).fetchone()
-        name = packed["name"] if packed else row[0] if row else ""
+        name = packed["name"] if packed else row[0] if row else ""      # a deletion doesn't say of what; the name comes with the next version
         theirs = json.dumps(packed["value"], sort_keys=True) if packed else None
         if row and c["version"] <= row[2]:
             return
@@ -345,7 +345,7 @@ class Cloud:
             dirty = int(value != theirs)
             blobs = list(dict.fromkeys(json.loads(value)["pieces"])) if value and dirty and c["blobs"] else c["blobs"] if not dirty else self._blobs(c["id"])
         self.db.execute("""insert into items (id, name, kind, value, version, base, dirty, edit, blobs) values (?, ?, ?, ?, ?, ?, ?, 1, ?) on conflict (id) do update set
-            kind = excluded.kind, value = excluded.value, version = excluded.version, base = excluded.base, dirty = excluded.dirty, edit = edit + 1, blobs = excluded.blobs, was = 0""",
+            name = excluded.name, kind = excluded.kind, value = excluded.value, version = excluded.version, base = excluded.base, dirty = excluded.dirty, edit = edit + 1, blobs = excluded.blobs, was = 0""",
                         (c["id"], name, c.get("kind", "setting"), value, c["version"], theirs, dirty, json.dumps(blobs)))
 
     def _blobs(self, item: str) -> list[str]:

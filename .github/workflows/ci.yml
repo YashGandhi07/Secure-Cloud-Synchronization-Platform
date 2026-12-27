@@ -14,6 +14,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.14" }
       - run: scripts/dev.sh test
+      - run: .venv/bin/python tests/scenarios.py --count 1000 --first ${{ github.run_number }}000 --jobs 4   # other histories on every run
       - run: scripts/supabase.sh db lint --local --schema public,cloud --level warning --fail-on warning
   functions:
     runs-on: ubuntu-latest
