@@ -54,6 +54,6 @@ IntegrityCore uses this. The verifier makes up the data and keeps its own copy, 
 | `POST /v1/verify/canaries` with 1 byte to 64 KB | Stores them in the database and in file storage. Returns `id`, `created_at`, and `expired` ids (the newest 50 are kept) |
 | `GET /v1/verify/canaries/{id}/database`, `/objects` | The live copies |
 | `GET /v1/verify/canaries/{id}/restored` | The copy read out of the latest restored backup; `X-Drill` names the drill. 404 until one ran |
-| `POST /v1/verify/drill` | Asks for a restore drill, at most six an hour. It runs when GitHub next looks, within two hours |
+| `POST /v1/verify/drill` | Asks for a restore drill, at most six an hour. It runs when GitHub next looks: hourly by plan, often later |
 
 PersonalCloud never calls IntegrityCore and works the same without it.

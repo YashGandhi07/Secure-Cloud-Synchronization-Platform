@@ -12,10 +12,10 @@
 |---|---|---|
 | **Inside:** `cloud.watch()`, each minute | Slow or stuck database, connections, 80% of a limit, refused sign-ins to machines and administration, repeated errors, failing sync on devices, silent machines, old or failed backups | An incident in the portal |
 | **Inside:** `cloud.check_consistency()`, daily | Records and files that don't agree | An incident |
-| **Outside:** GitHub "Watch", every 2 hours | The project doesn't answer, monitoring inside has stopped, a critical incident is open, a backup is overdue | GitHub's email to you |
+| **Outside:** GitHub "Watch", hourly by plan | The project doesn't answer, monitoring inside has stopped, a critical incident is open, a backup is overdue | GitHub's email to you |
 | **Outside:** IntegrityCore, from its own repository; daily once you switch it on ([how](INTEGRATIONS.md)) | Data that comes back different from the database, the storage or a restored backup | Its failed run, and a report in the portal |
 
-The inside can't report its own death; that is what the outside is for. Between a failure and the email there can be two hours or more: GitHub starts scheduled runs late, and leaves some out when it is busy. If the last run of "Watch" is older than half a day, press "Run workflow".
+The inside can't report its own death; that is what the outside is for. Between a failure and the email there can be many hours: GitHub starts scheduled runs late, and leaves some out when it is busy. If the last run of "Watch" is older than half a day, press "Run workflow".
 
 Service indicators: share of green "Watch" runs, 95th percentile of answers in `scripts/load.py`, hours since the last tested backup, open incidents. There is no promised availability.
 
@@ -61,4 +61,4 @@ There is none until you make one:
 
 ## Outages that can't be avoided here
 
-Supabase pauses a project after a week without use (the two-hourly check prevents that, and GitHub stops schedules after 60 days without a commit). It has one region. It can change the Free plan. Applications keep working on each device meanwhile, but don't exchange anything.
+Supabase pauses a project after a week without use (the check from GitHub prevents that, and GitHub stops schedules after 60 days without a commit). It has one region. It can change the Free plan. Applications keep working on each device meanwhile, but don't exchange anything.

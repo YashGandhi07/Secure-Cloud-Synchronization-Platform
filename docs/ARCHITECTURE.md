@@ -16,7 +16,7 @@ flowchart LR
     DB[(PostgreSQL<br/>schema cloud, row-level security<br/>pg_cron, Vault)]
   end
   subgraph GitHub
-    W[Watch, every 2 h<br/>uptime, backup, restore drill]
+    W[Watch, hourly by plan<br/>uptime, backup, restore drill]
     B[Encrypted archives, 7 days]
   end
   Mac[Encrypted archives<br/>on your Mac]

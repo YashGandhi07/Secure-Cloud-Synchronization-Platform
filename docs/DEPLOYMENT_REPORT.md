@@ -32,7 +32,7 @@ Repeat the comparison: `scripts/move-from-azure.py`.
 | Two devices | [passed](BENCHMARKS.md) |
 | Backup and restore at GitHub | three times, started by hand, all 32 tables and files identical |
 | IntegrityCore | 24 copies correct, 0 wrong, 0 missing, 3 too new for a backup |
-| Scheduled runs of "Watch" | **none seen yet.** The four runs so far were started by hand and passed. GitHub left out the turns of 02:07 and 04:07 UTC. Until one is seen, start it by hand once a day |
+| Scheduled runs of "Watch" | **irregular.** Of eight turns due by 17:00 UTC on 27 December, GitHub started one (11:04, passed). It is asked hourly since then. No backup has been started by the schedule yet; until that is seen, start it by hand once a day |
 
 ## Releases
 
