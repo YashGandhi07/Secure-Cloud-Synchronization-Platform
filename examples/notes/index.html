@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notes</title>
+<link rel="stylesheet" href="notes.css">
+<header>
+  <h1>Notes</h1>
+  <p id="state" role="status"></p>
+</header>
+<main>
+  <form id="account">
+    <p>Your notes work without an account. Sign in to have them on your other devices too.</p>
+    <label>Email <input name="email" type="email" autocomplete="username" required></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" minlength="12" required></label>
+    <label id="code" hidden>Code from your authenticator <input name="code" inputmode="numeric" autocomplete="one-time-code"></label>
+    <label class="agree"><input name="agree" type="checkbox" required> Keep a copy of my notes on the server. Turning this off later erases it there.</label>
+    <div><button value="in">Sign in</button> <button value="new" class="quiet">Create account</button></div>
+    <p id="problem" role="alert"></p>
+  </form>
+  <div id="signed" hidden><button id="off" class="quiet" type="button">Stop syncing and erase the server's copy</button> <button id="out" class="quiet" type="button">Sign out</button></div>
+  <form id="add"><label class="hidden" for="title">Title</label><input id="title" placeholder="A new note" maxlength="80" required><button>Add</button></form>
+  <ul id="notes"></ul>
+</main>
+<script type="module" src="notes.js"></script>
+</html>

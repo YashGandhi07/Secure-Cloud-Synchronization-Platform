@@ -175,7 +175,11 @@ class Cloud:
 
     def sign_out(self) -> None:
         """Ends this device's session. Local data stays."""
-        self._call("POST", "/auth/v1/logout?scope=local")
+        try:
+            self._call("POST", "/auth/v1/logout?scope=local")
+        except CloudError as e:
+            if e.status not in (401, 403):                       # these mean it had ended already
+                raise
         self.stop()
         self.access = None
         with self.lock:
@@ -242,6 +246,11 @@ class Cloud:
     def pending(self) -> int:
         with self.lock:
             return self.db.execute("select count(*) from items where dirty").fetchone()[0]
+
+    def backed_up_until(self) -> str | None:
+        """What was confirmed before this moment is also in a backup whose restore was tested. Newer changes are on the server and on
+        the devices only; pending() counts those that are on this device only."""
+        return self._rpc("backup_time") or None
 
     # --- Files ---
 

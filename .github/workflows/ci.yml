@@ -13,6 +13,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.14" }
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with: { node-version: "24" }
       - run: scripts/dev.sh test
       - run: .venv/bin/python tests/scenarios.py --count 1000 --first ${{ github.run_number }}000 --jobs 4   # other histories on every run
       - run: scripts/supabase.sh db lint --local --schema public,cloud --level warning --fail-on warning
@@ -25,7 +27,13 @@ jobs:
         with: { deno-version: v2.x }
       - run: deno check */index.ts && deno lint
         working-directory: supabase/functions
-      - run: node --check portal/portal.js
+      - run: node --check portal/portal.js && node --check examples/notes/serve.mjs && deno check clients/typescript/personal-cloud.ts && deno lint clients/typescript
+  swift:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: swift build --package-path clients/swift -Xswiftc -warnings-as-errors
   dependencies:
     runs-on: ubuntu-latest
     timeout-minutes: 10
