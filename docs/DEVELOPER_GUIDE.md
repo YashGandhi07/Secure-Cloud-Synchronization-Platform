@@ -43,6 +43,7 @@ A complete application is `examples/notes`: `scripts/dev.sh account ana` makes a
 | | Python | TypeScript | Swift |
 |---|---|---|---|
 | Sign in, out | `sign_in`, `sign_out` | `signIn`, `signOut` | `signIn`, `signOut` |
+| Remove everything here; delete the account | use another folder; `DELETE /functions/v1/account` | `eraseDevice`, `deleteAccount` | as Python |
 | Turn sync on, off | `allow_sync`, `stop_sync` | `allowSync`, `stopSync` | `allowSync`, `stopSync` |
 | Data | `put`, `get`, `delete`, `names` | same | same |
 | Files | `put_file`, `get_file` | `putFile`, `getFile` | `putFile`, `getFile` |
@@ -55,6 +56,7 @@ Errors: one type, `CloudError`, with the HTTP status and a sentence that can be 
 
 | Status | Do |
 |---|---|
+| 409 at sign-in | The device holds another account's data. Erase it, or use another folder |
 | 401 | Ask the person to sign in again. Local data stays |
 | 403 | Sync is off for this application, or the second factor is needed |
 | 413, 422 | The change itself isn't acceptable; retrying won't help |

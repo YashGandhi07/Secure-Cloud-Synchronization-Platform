@@ -5,7 +5,7 @@ Everything needed to judge this project without asking its author. No keys or pe
 | | |
 |---|---|
 | Repository | `https://github.com/YashGandhi07/personal-cloud` (private: ask the owner for read access, or for an archive made with `git archive`) |
-| Version | the tag `v1.0.0` |
+| Version | the tag `v1.0.0`; the [beta](BETA.md) came after it |
 | CI | [Actions](https://github.com/YashGandhi07/personal-cloud/actions/workflows/ci.yml): lint, all tests on a complete local Supabase, 1,000 new random histories, dependency and secret scan |
 | Live | `https://euvbdriwwzyowwziirxg.supabase.co/functions/v1/api/v1/uptime` answers without an account. Registration is closed |
 | How it was made | with an AI assistant, from the owner's requirements |
@@ -22,9 +22,9 @@ Docker, Node 22 and Python 3.13 or newer; nothing here touches the live project.
 
 | Command | Expect | About |
 |---|---|---|
-| `scripts/dev.sh test` | 124 passed; without Swift one is skipped | 2 min, longer at first |
+| `scripts/dev.sh test` | 139 passed; without Swift one is skipped | 2 min, longer at first |
 | `.venv/bin/python tests/scenarios.py --count 1000` | `failed: 0` | 20 s to 90 s |
-| `.venv/bin/python scripts/mutants.py` | `44 of 44 caught`: each rule is broken on purpose, and a test must notice | several minutes |
+| `.venv/bin/python scripts/mutants.py` | `55 of 55 caught`: each rule is broken on purpose, and a test must notice | several minutes |
 | `.venv/bin/python scripts/load.py --local --seconds 60` | `acknowledged changes lost: 0` | 1 min |
 | `scripts/recovery-exercise.py FOLDER` | `different: none`. **Erases the local Supabase.** Needs an archive and its key, which only the owner has | 10 s |
 

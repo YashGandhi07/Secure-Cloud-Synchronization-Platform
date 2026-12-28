@@ -170,6 +170,9 @@ class Cloud:
                 return False
             challenge = self._send("POST", f"/auth/v1/factors/{factor}/challenge", {}, r["access_token"])["id"]
             r = self._send("POST", f"/auth/v1/factors/{factor}/verify", {"challenge_id": challenge, "code": second_factor}, r["access_token"])
+        if self._get("person") not in (None, r["user"]["id"]):  # or one person's unsent data would go into the other's account
+            self._send("POST", "/auth/v1/logout?scope=local", token=r["access_token"])
+            raise CloudError(409, "This device holds another account's data. Erase it here first.")
         self._keep(r)
         self._rpc("device_hello", name=device, app=self.app)
         return True

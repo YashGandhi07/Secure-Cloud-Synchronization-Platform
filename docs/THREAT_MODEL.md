@@ -48,6 +48,9 @@ flowchart LR
 |---|---|---|---|
 | 1 | **Spoofing.** Guessing passwords | Supabase limits attempts per address; 12 characters at least | No check against leaked passwords on the Free plan |
 | | Guessing recovery codes | 80 random bits, ten attempts in 15 minutes | |
+| | Guessing an invitation or password code | 80 random bits, one use, 7 days or 1 day, 20 attempts an hour per address | The address comes from Cloudflare's header; that a forged one changes nothing is tested on the live project after deployment |
+| | A stranger uses a tester's invitation first | Hand it over privately; the tester then notices that it is used up, and the account can be deleted | The code isn't bound to an address |
+| | Somebody pretends to be a tester who forgot the password | The portal asks whether you made sure; every device is signed out; a second factor stays | The administrator can be fooled: call back |
 | | Forged or foreign token | Signature checked by Supabase; the session is looked up for every call | |
 | | Stolen token | 15 minutes; ends at once when the device is signed out. A refresh token used twice ends the session | Malware on a device can do what the person can |
 | 2 | **Tampering.** Writing over somebody's change | Versions; person from the token, never from the request | |

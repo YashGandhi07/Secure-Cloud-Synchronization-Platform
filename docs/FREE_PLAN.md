@@ -5,7 +5,7 @@ Limits read from supabase.com/pricing on 26 December 2026. The portal's page Lim
 | Limit | What happens here |
 |---|---|
 | 500 MB database | An incident opens at 80%. Beyond the limit Supabase makes the database read-only. Statistics are deleted after 14 to 35 days |
-| 1 GB files, 50 MB each | Pieces of 4 MB; 200 MB per person; no uploads beyond 900 MB in total |
+| 1 GB files, 50 MB each | Pieces of 4 MB; 50 MB per person; no uploads beyond 900 MB in total |
 | 5 GB traffic a month | Not measurable from inside. Look at the dashboard, Usage |
 | 500,000 function calls a month | Counted. Sync itself doesn't use them, only uploads and machines. One machine reporting every 30 seconds uses 86,400 |
 | 200 live connections, 2 million messages | Beyond that, devices ask every 5 seconds instead |

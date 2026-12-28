@@ -20,7 +20,8 @@ For somebody who checks this from outside: [review guide](REVIEW.md).
 | Synchronisation | `sync_push`, `sync_pull` | **Verified** | 10,000 histories, now with files, 0 failed; `test_sync.py` |
 | Conflicts | `merge` in three languages | **Verified** | `merge-cases.json`, mixed devices on a bad network. Two defects with files found and repaired on 27 December: `test_a_file_changed_on_two_devices_is_never_mixed`, `test_a_file_known_only_by_name_gives_way` |
 | "Saved, on the server, backed up" kept apart | `pending`, `backup_time` | **Verified** | `examples/notes`, tried in a browser |
-| Files, up to 200 MB per person | `file_begin`, `file_done`, `functions/files` | **Verified** | hash computed by the server, half-finished uploads, quota, clean-up. An upload continues by piece of 4 MB |
+| Private beta: invitations, feedback, usage, limits, readiness | `…beta.sql`, `functions/account`, `examples/notes` | **Partially verified** | Locally: `test_beta.py`, eleven rules broken on purpose, the whole way by hand in Chrome. Not deployed, no real user yet |
+| Files, up to 50 MB per person | `file_begin`, `file_done`, `functions/files` | **Verified** | hash computed by the server, half-finished uploads, quota, clean-up. An upload continues by piece of 4 MB |
 | Encryption on the device | `decode_change` | **Partially verified** | The server refuses readable data for such applications (tested). No client encrypts |
 | Python client | `clients/python` | **Verified** | 92% of lines run in tests; 9 broken rules noticed |
 | TypeScript and Swift clients | `clients/typescript`, `clients/swift` | **Verified** on Mac, Node and browser | the same tests as Python in `test_languages.py`. Swift on an iPhone was never tried |
@@ -39,7 +40,7 @@ For somebody who checks this from outside: [review guide](REVIEW.md).
 | Migration from Azure | `scripts/move-from-azure.py` | **Verified** | 25,499 rows and 12 files identical |
 | Retiring Azure | both resource groups | **Verified** | Deleted on 27 December after approval; the subscription has no resource left. Before: all 47 old backups opened with the key kept outside Azure |
 | Load | `scripts/load.py` | **Partially verified** | Live: 100 devices for 40 s. Locally: the same for 45 minutes, 107,432 requests, all answered, 0 confirmed changes lost. 72 hours weren't run |
-| Security | [threat model](THREAT_MODEL.md) | **Partially verified** | 44 of 44 broken rules noticed; no secret in the history, no known hole in a dependency, Supabase's own security check without errors; no outside review |
+| Security | [threat model](THREAT_MODEL.md) | **Partially verified** | 55 of 55 broken rules noticed; no secret in the history, no known hole in a dependency, Supabase's own security check without errors; no outside review |
 
 ## The earlier "unanswered requests"
 
@@ -50,11 +51,11 @@ load). On Supabase nothing waits that way any more, and the load test counts: 1,
 
 | Command | Result |
 |---|---|
-| `scripts/dev.sh test` | 124 passed, 111 s |
+| `scripts/dev.sh test` | 139 passed |
 | `python tests/scenarios.py --count 10000 --first 60000` | failed: 0, 198 s |
 | `python scripts/load.py --local --seconds 2700` | 53,716 pushes and as many pulls, every answer 200; P99 34 ms, worst 79 ms; 0 confirmed changes lost |
 | `python scripts/recovery-exercise.py` | different: none, 10 s |
-| `python scripts/mutants.py` | 44 of 44 caught |
+| `python scripts/mutants.py` | 55 of 55 caught |
 | `python -m pytest tests/live` | 6 passed |
 | `scripts/two-devices.sh --github` | [PASS](https://github.com/YashGandhi07/personal-cloud/actions/runs/52053556291) |
 | Backup and restore at GitHub | [success](https://github.com/YashGandhi07/personal-cloud/actions/runs/52148331766) |

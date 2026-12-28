@@ -20,7 +20,7 @@
 |---|---|---|
 | 10,000 random histories, 155,882 edits, 37,215 files saved | 0 failed. In them 22,032 requests that never left, 19,660 lost answers, 3,928 sent twice, 9,393 late, 11,705 crashes, 5,257 crashes in the middle of receiving, 6,024 edits during a push | `tests/scenarios.py --first 60000` (198 s) |
 | The client before 27 December, 1,000 histories with files | **60 failed**: files mixed from two versions, devices that disagreed. Both repaired | the same, with `CLIENT` set to the old client |
-| 44 rules broken on purpose | 44 noticed | `scripts/mutants.py` |
+| 55 rules broken on purpose | 55 noticed | `scripts/mutants.py` |
 
 ## Database
 

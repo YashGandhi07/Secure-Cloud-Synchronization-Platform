@@ -7,6 +7,8 @@
 | One application reading another's data | Each function takes the application and filters by it. All of a person's applications share one token, though: see below | `test_files` |
 | Administrator reading synced content | The portal has one function, which returns totals and masked addresses | `test_the_portal_shows_what_is_there` |
 | Guessed passwords and codes | Supabase's limits per address; our own for recovery codes and deletion | `test_recovery_codes_cannot_be_guessed_at_length` |
+| Joining without an invitation, twice with one, or beyond the places | Codes of 80 random bits, stored as hashes; used up in the transaction that makes the account | `test_beta.py` |
+| Two people on one device | Signing in is refused while the device holds another account's data | `test_a_device_never_mixes_two_peoples_data` |
 | Stolen session | Tokens last 15 minutes and are checked against the session on every call. A refresh token used twice ends the session | `test_devices_can_be_seen_and_signed_out_at_once`, `test_a_replaced_refresh_token_doesnt_work_for_long` |
 | Portal abuse | Administrator role, a second factor used in the last 12 hours, every change recorded | `test_administration_needs_...`, `test_an_administrators_second_factor_must_exist_and_be_recent` |
 | Someone listening to live updates | Private channels, checked by policy; messages carry no content | `test_live_channels_are_private` |
@@ -44,5 +46,5 @@ Strict residency would need backups made only on a machine in Canada, functions 
 - Whoever gets into the Supabase account controls everything. Two-factor sign-in there is the most important protection.
 - Backups on GitHub and on the Mac can be deleted by whoever owns those accounts.
 - Rate limits for sign-in count addresses as Supabase sees them. We can't test them on the live project beyond a few attempts.
-- Erased content stays in encrypted backups: 7 days on GitHub, and until you delete old archives on the Mac.
+- Erased content stays in encrypted backups: 7 days on GitHub, at most 90 on the Mac and its disk ([how](BETA.md)).
 - One administrator, no outside review, no penetration test.

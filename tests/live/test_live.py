@@ -54,6 +54,12 @@ def test_the_doors_are_closed(live, four):
     assert live.http("POST", "/functions/v1/api/v1/collect", {}, token=ben.token)[0] == 401
 
 
+def test_a_forged_address_gives_no_new_attempts(live):
+    """Leaves this network's address without attempts at codes for an hour. Nothing else changes."""
+    body = {"code": "wrong", "email": "nobody@test.invalid", "password": "x" * 20, "notice": "beta-1", "adult": True}
+    assert 429 in [live.http("POST", "/functions/v1/account/join", body, **{"X-Forwarded-For": f"198.51.100.{n}"})[0] for n in range(21)]
+
+
 def test_devices_agree_after_offline_edits_and_lost_replies(four, device):
     result = storm([device(four[0]) for _ in range(3)], steps=60, seed=2026)
     print(result)

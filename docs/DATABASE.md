@@ -50,6 +50,8 @@ erDiagram
   }
 ```
 
+For the [beta](BETA.md): `beta_members`, `codes`, `feedback` belong to a person; `usage_days` to nobody.
+
 Without a relation: `security_events`, `audit_log`, `error_logs`, `incidents`, `breaches`, `request_stats`, `sync_stats`, `calls`, `deployments`, `integrity_reports`, `object_deletions`, `rate_limits`, `settings`.
 
 ## Who can reach what

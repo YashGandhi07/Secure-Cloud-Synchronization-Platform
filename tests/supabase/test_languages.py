@@ -305,3 +305,14 @@ def test_signing_out_works_after_the_session_ended_elsewhere(devices, owner):
             d.sync()
         d.sign_out()
         assert d.get("kept") == 1 and d.pending() == 1
+
+
+def test_a_device_never_mixes_two_peoples_data(devices, person, owner):
+    other = person("ben")
+    for d in devices.values():
+        d.put("mine", 1)                                          # not sent yet
+        d.sign_out()
+        with pytest.raises(CloudError, match="another account"):
+            d.sign_in(email=other.email, password=PASSWORD)
+    assert owner.execute("select count(*) from cloud.sync_items where user_id = %s", (other.id,)).fetchone()[0] == 0
+    assert owner.execute("select count(*) from auth.sessions where user_id = %s", (other.id,)).fetchone()[0] == 1      # only the one the test made

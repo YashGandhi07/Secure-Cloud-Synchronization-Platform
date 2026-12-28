@@ -156,6 +156,10 @@ export class Cloud {
       const challenge = await this.send("POST", `/auth/v1/factors/${factor}/challenge`, {}, r.access_token);
       r = await this.send("POST", `/auth/v1/factors/${factor}/verify`, { challenge_id: challenge.id, code: secondFactor }, r.access_token);
     }
+    if (this.state.has("person") && this.state.get("person") !== r.user.id) {      // or one person's unsent data would go into the other's account
+      await this.send("POST", "/auth/v1/logout?scope=local", undefined, r.access_token);
+      throw new CloudError(409, "This device holds another account's data. Erase it here first.");
+    }
     await this.keep(r);
     await this.rpc("device_hello", { name: device, app: this.app });
     return true;
@@ -174,6 +178,22 @@ export class Cloud {
     this.stop();
     this.access = null;
     await this.set({ refresh: undefined });
+  }
+  /** Removes everything from this device, unsent changes included, so that somebody else can sign in. Sign out first. */
+  async eraseDevice(): Promise<void> {
+    const pieces = [...this.items.values()].flatMap((i) => i.blobs);
+    const keys = [...[...this.items.keys()].map((id) => `item:${id}`), ...[...this.state.keys()].map((k) => `state:${k}`), ...pieces.map((h) => `piece:${h}`)];
+    this.items.clear();
+    this.state.clear();
+    await this.store.write(keys.map((k): [string, unknown] => [k, undefined]));
+  }
+  /** Erases the account and everything the server holds for it. Local data stays. */
+  async deleteAccount(password: string): Promise<void> {
+    await this.call("DELETE", "/functions/v1/account", { password });
+    this.stop();
+    this.access = null;
+    await this.forgetServer();
+    await this.set({ refresh: undefined, granted: undefined });
   }
   get signedIn(): boolean { return this.state.has("refresh"); }
 

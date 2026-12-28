@@ -6,7 +6,7 @@ python() { [ -x .venv/bin/python ] || { python3 -m venv .venv; .venv/bin/pip ins
 up() { scripts/supabase.sh start -x studio,imgproxy,mailpit,logflare,vector,supavisor,postgres-meta >/dev/null; }
 case "${1:-}" in
   up) up; scripts/supabase.sh migration up ;;
-  test) up; scripts/supabase.sh db reset >/dev/null; python -m ruff check --config ruff.toml .; python -m pytest -q --durations=5 tests/supabase "${@:2}" ;;
+  test) up; scripts/supabase.sh db reset >/dev/null; python -m ruff check --config ruff.toml .; python -m pytest -q --durations=5 tests/test_expire.py tests/supabase "${@:2}" ;;
   account) python scripts/local-account.py "${@:2}" ;;                    # to try the example and the portal; every test run erases it
   portal) python portal/serve.py --local ;;
   down) scripts/supabase.sh stop ;;

@@ -227,8 +227,8 @@ def test_file_refusals(ana, owner):
     assert upload(ana, "sealed", b"readable text")[1].status == 422
     assert upload(ana, "northflint", secrets.token_bytes(4_200_000))[1].status == 413
     assert http("PUT", f"/functions/v1/files/northflint/{'0' * 64}", raw=b"x").status == 401
-    owner.execute("insert into cloud.blobs (user_id, app, sha256, bytes, ready) select %s, 'northflint', encode(sha256(n::text::bytea), 'hex'), 4000000, true from generate_series(1, 50) n", (ana.id,))
-    assert upload(ana, "northflint", b"one more")[1].status == 413                                          # 200 MB each
+    owner.execute("insert into cloud.blobs (user_id, app, sha256, bytes, ready) select %s, 'northflint', encode(sha256(n::text::bytea), 'hex'), 1000000, true from generate_series(1, 50) n", (ana.id,))
+    assert upload(ana, "northflint", b"one more")[1].status == 413                                          # 50 MB each
 
 
 def test_a_half_finished_upload_counts_as_missing(ana, owner):

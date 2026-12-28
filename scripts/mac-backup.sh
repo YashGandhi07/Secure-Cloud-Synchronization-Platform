@@ -9,6 +9,6 @@ mac() { security find-generic-password -s personal-cloud-recovery -a "$1" -w; }
 BACKUP_KEY=$(mac supabase-backup-key) SOURCE_DB_URL=$(mac supabase-backup-url) BACKUP_TOKEN=$(mac supabase-backup-token)
 API_URL=https://$(cat supabase/.temp/project-ref).supabase.co/functions/v1/api SCRATCH_DB_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
 export BACKUP_KEY SOURCE_DB_URL BACKUP_TOKEN API_URL SCRATCH_DB_URL
-.venv/bin/python backup/cloud_backup.py backup "$folder" --keep 30
+.venv/bin/python backup/cloud_backup.py backup "$folder" --keep 30 --days 30     # the privacy notice promises 90 days, the disk included
 scripts/supabase.sh db reset >/dev/null 2>&1               # the drill needs an empty copy with the same migrations
 .venv/bin/python backup/cloud_backup.py drill "$folder"

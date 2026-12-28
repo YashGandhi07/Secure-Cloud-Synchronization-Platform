@@ -145,7 +145,8 @@ def clean(owner):
 def empty(owner):
     owner.execute("delete from auth.users")
     owner.execute("""truncate cloud.security_events, cloud.audit_log, cloud.rate_limits, cloud.flags, cloud.app_credentials, cloud.sync_stats, cloud.sources, cloud.metrics, cloud.incidents, cloud.breaches, cloud.error_logs,
-                     cloud.calls, cloud.request_stats, cloud.canaries, cloud.restored_canaries, cloud.backups, cloud.deployments, cloud.integrity_reports cascade""")
+                     cloud.calls, cloud.request_stats, cloud.canaries, cloud.restored_canaries, cloud.backups, cloud.deployments, cloud.integrity_reports,
+                     cloud.codes, cloud.feedback, cloud.usage_days cascade""")
     owner.execute("delete from cloud.settings where key not in ('plan', 'maintenance_notice')")
     owner.execute("insert into cloud.apps (id, name, sync_mode) values ('sealed', 'Sealed', 'encrypted') on conflict do nothing")
 

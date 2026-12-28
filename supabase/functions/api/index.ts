@@ -1,11 +1,11 @@
 // For machines and programs with a credential from the portal, and for watchers without one. Paths are docs/API.md.
-import { base64, body, bytes, call, json, Refused, serve, server, sha256, store, token } from "../_shared/server.ts";
+import { address, base64, body, bytes, call, json, Refused, serve, server, sha256, store, token } from "../_shared/server.ts";
 
 const MACHINE: Record<string, string> = { metrics: "metrics", errors: "errors", integrity: "integrity", deployments: "deployments" };
 const ID = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
 async function machine(req: Request, scope: string): Promise<string> {
-  const app = await call("machine", { secret_hash: await sha256(new TextEncoder().encode(token(req))), scope, client: req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "" });
+  const app = await call("machine", { secret_hash: await sha256(new TextEncoder().encode(token(req))), scope, client: address(req) });
   if (!app) throw new Refused(401, "Unknown credential, or not allowed to do this.");
   return app;
 }

@@ -8,7 +8,7 @@ import pytest
 from conftest import DB, acting, api, change, http, plain
 
 PEOPLE = {"me", "backup_time", "device_hello", "devices", "device_end", "recovery_codes_new", "export_me", "consent_give", "consent_withdraw", "sync_push", "sync_pull",
-          "sync_versions", "sync_report", "file_begin", "file_done", "file_path", "admin", "app_config"}
+          "sync_versions", "sync_report", "file_begin", "file_done", "file_path", "admin", "app_config", "beta", "feedback_send"}
 
 
 def test_only_the_listed_functions_can_be_called(owner):
@@ -154,7 +154,7 @@ def test_uptime_notices_when_monitoring_stops(owner):
 
 
 def test_the_schedule_is_in_place(owner):
-    assert dict(owner.execute("select jobname, active from cron.job").fetchall()) == {"watch": True, "collect": True, "tidy": True, "consistency": True}
+    assert dict(owner.execute("select jobname, active from cron.job").fetchall()) == {"watch": True, "collect": True, "tidy": True, "consistency": True, "usage": True, "forget": True}
 
 
 def test_errors_never_quote_what_was_sent(ana):

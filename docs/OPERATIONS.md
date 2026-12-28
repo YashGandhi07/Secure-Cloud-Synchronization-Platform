@@ -4,7 +4,7 @@
 
 1. `.venv/bin/python portal/serve.py`, open http://127.0.0.1:8099. Overview, Incidents, Limits.
 2. GitHub, Actions: the last runs of "Watch" are green.
-3. Once a month: `scripts/mac-backup.sh`, and copy `~/PersonalCloud-Backups` to a disk you unplug.
+3. Once a month: `scripts/mac-backup.sh`, and replace the copy of `~/PersonalCloud-Backups` on a disk you unplug. It deletes copies older than 30 days, which the testers were promised.
 
 ## What watches what
 
@@ -30,6 +30,8 @@ Service indicators: share of green "Watch" runs, 95th percentile of answers in `
 | "A machine stopped reporting" | Normal for a sleeping laptop. It closes by itself after a day |
 | Many refused credentials | Portal, Applications: revoke the one in question. Strangers trying don't matter |
 | A leaked key | `scripts/credentials.py REF` replaces the backup password, backup key and machine credentials. Supabase's secret key: dashboard, API keys, then deploy again |
+| A tester forgot the password | Make sure it's them, then portal, Accounts, Password code |
+| Data may have been exposed | [BETA.md](BETA.md#if-data-may-be-exposed) |
 | A person lost the second factor | Their recovery code. Otherwise, after making sure it's them: dashboard, Authentication, Users, remove the factor |
 | A suspicious account | Portal, Accounts, Suspend. Works at once |
 

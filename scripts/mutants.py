@@ -15,7 +15,7 @@ import psycopg
 from conftest import DB
 
 SQL = "\n".join(p.read_text() for p in sorted((ROOT / "supabase/migrations").glob("*.sql")))
-SYNC, ACCOUNTS, OPS = "test_sync.py", "test_accounts.py", "test_operations.py"
+SYNC, ACCOUNTS, OPS, BETA = "test_sync.py", "test_accounts.py", "test_operations.py", "test_beta.py"
 # (what is broken, the function, old, new, tests)
 MUTANTS = [
     ("ended sessions still work", "cloud.person", "where s.id = (claims ->> 'session_id')::uuid and s.user_id = uid", "right join (select 1) x on true where true", ACCOUNTS),
@@ -30,7 +30,7 @@ MUTANTS = [
     ("card data accepted", "cloud.decode_change", "'cvv', ", "", SYNC),
     ("half-finished uploads count", "public.sync_push", "and b.ready and", "and", SYNC),
     ("arrival of contents not checked", "public.file_done", "or not cloud.object_exists(path)", "", SYNC),
-    ("no storage quota", "public.file_begin", "used + bytes > 200000000", "false", SYNC),
+    ("no storage quota", "public.file_begin", "used + bytes > 50000000", "false", SYNC),
     ("files readable across applications", "public.file_path", "and b.app = app ", "", SYNC),
     ("garbage collector ignores history", "cloud.tidy", "b.sha256 = any (h.blobs)", "false", SYNC),
     ("history without limit", "public.sync_push", "h.version <= current_version - 10", "false", SYNC),
@@ -49,6 +49,17 @@ MUTANTS = [
     ("old readings accepted", "public.ingest", "t not between now() - interval '24 hours'", "t not between now() - interval '24 years'", OPS),
     ("uptime ignores silent monitoring", "public.uptime", "interval '5 minutes'", "interval '5 years'", OPS),
     ("old backups unnoticed", "cloud.watch", "coalesce(age, 0) > 14", "coalesce(age, 0) > 1400", OPS),
+    ("used codes work again", "public.code_check", "and x.used_at is null ", "", BETA),
+    ("a code for one thing does another", "public.code_check", "and x.kind = kind ", "", BETA),
+    ("two accounts with one code", "cloud.joined", "and c.used_at is null ", "", BETA),
+    ("more accounts than places", "cloud.joined", ">= cloud.beta_places()", ">= 1000", BETA),
+    ("invitations before it is ready", "public.beta", "if missing is not null then", "if false then", BETA),
+    ("the beta page open to everybody", "public.beta", "if not out ? 'maintenance_notice' then return out; end if;", "", BETA),
+    ("a reset leaves devices signed in", "public.reset_done", "delete from auth.sessions s where s.user_id = person;", "", BETA),
+    ("usage shows single people", "cloud.count_usage", "x.people >= 3", "true", BETA),
+    ("deleted people stay in the sign-in log", "cloud.forget", "or not exists (select 1 from auth.users u where u.id::text = coalesce(e.payload -> 'traits' ->> 'user_id', e.payload ->> 'actor_id'))", "", BETA),
+    ("one person can fill the database", "cloud.stay_within_limits", "from cloud.sync_items i where i.user_id = new.user_id) > most", "from cloud.sync_items i where i.user_id = new.user_id) < 0", BETA),
+    ("earlier versions can fill the database", "cloud.stay_within_limits", "and o.total > most", "and false", BETA),
 ]
 CLIENT = [                                                       # noticed by 300 random histories (tests/scenarios.py)
     ("position stored before the data", """                self.db.execute("begin immediate")
@@ -75,8 +86,8 @@ STATEMENTS = [
 
 
 def source(name: str) -> str:
-    m = re.search(rf"create function {re.escape(name)}\(.*?(?:\n?end )?\$\$;", SQL, re.S)
-    text = m[0]
+    *_, m = re.finditer(rf"create (?:or replace )?function {re.escape(name)}\(.*?(?:\n?end )?\$\$;", SQL, re.S)      # the last one counts
+    text = m[0].replace("create or replace function", "create function", 1)
     if text.count("$$") != 2:
         raise SystemExit(f"{name}: not one function")
     return text.replace("create function", "create or replace function", 1)
@@ -125,6 +136,10 @@ def main() -> int:
     for name, broken, whole, tests in STATEMENTS:
         if only in name:
             results.append(attempt(name, broken, whole if " " in whole else policy(whole), tests))
+    # A test that fails anyway would "catch" everything: with every rule back in place, all of them must pass.
+    whole = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--tb=short", *sorted({str(ROOT / "tests/supabase" / m[-1]) for m in MUTANTS + STATEMENTS if only in m[0]})], capture_output=True, text=True, cwd=ROOT)
+    if whole.returncode not in (0, 5):
+        raise SystemExit(f"these results mean nothing, tests fail with nothing broken:\n{whole.stdout[-1500:]}")
     with ThreadPoolExecutor(3) as pool:
         results += pool.map(client, [c for c in CLIENT if only in c[0]])
     print(sum(results), "of", len(results), "caught")

@@ -29,8 +29,9 @@ What "applied" doesn't mean: that a backup contains it. Applications can show th
 | One item | 48 KB of JSON; 64 pieces of files |
 | Items per person and application | 2,000 |
 | Changes in one request | 50; a pull returns up to 200 |
-| Files | pieces of up to 4 MB; 200 MB per person; 900 MB for everybody |
-| Earlier versions | 10 per item, for 90 days |
+| Files | pieces of up to 4 MB; 50 MB per person; 900 MB for everybody |
+| Records per person | 10 MB, each counted with 200 bytes extra |
+| Earlier versions | 10 per item, for 90 days, 10 MB per person |
 | Requests | 300 a minute per person, for sync and for files |
 | Access token | 15 minutes |
 
