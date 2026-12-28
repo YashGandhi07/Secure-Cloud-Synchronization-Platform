@@ -1,5 +1,7 @@
 # Architecture
 
+As a picture: [diagram](assets/diagrams/architecture.png), [synchronisation](assets/diagrams/sync.png), [data model](assets/diagrams/database.png), [backup](assets/diagrams/backup.png).
+
 ```mermaid
 flowchart LR
   subgraph Devices
