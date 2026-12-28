@@ -6,7 +6,7 @@ Applications that keep data on several devices have to survive lost connections,
 
 ![Two devices, one of them offline for a while](docs/assets/demo/two-devices.gif)
 
-*Two devices of one account in the example application, recorded in real time against the local stack; the taller text boxes are in a pull request that waits for the next deployment ([video](docs/assets/demo/two-devices.mp4)).*
+*Two devices of one account in the example application, recorded in real time against the local stack ([video](docs/assets/demo/two-devices.mp4)).*
 
 > **Status, 28 December 2026:** live and private, without users. Registration is closed. A [private beta](docs/BETA.md) by invitation is deployed but not open. Nobody outside the project has reviewed it.
 

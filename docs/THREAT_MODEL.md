@@ -89,7 +89,7 @@ flowchart LR
 | `cloud.refuse` has no fixed search path | 1 | It has no higher rights and only raises an error |
 | `pg_net` is in the schema `public` | 1 | Where Supabase installs it. Left, since moving it means installing it again under the minute job |
 
-Not in that list: the hosted database also accepts connections without encryption (`scripts/supabase.sh ssl-enforcement get`). Our programs ask for encryption (`sslmode=require`), and a password never travels in clear text. Enforcing it restarts the database for a moment and waits for the owner.
+Not in that list: until 28 December 2026 the hosted database also accepted connections without encryption. It now refuses them (`scripts/supabase.sh ssl-enforcement get --remote --experimental`). Tried before and after through the pooler, which is what our programs use. The direct address has only IPv6 and wasn't tried.
 
 ## Reviewing it again
 

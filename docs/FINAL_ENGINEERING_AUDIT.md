@@ -40,7 +40,7 @@ For somebody who checks this from outside: [review guide](REVIEW.md).
 | Migration from Azure | `scripts/move-from-azure.py` | **Verified** | 25,499 rows and 12 files identical |
 | Retiring Azure | both resource groups | **Verified** | Deleted on 27 December after approval; the subscription has no resource left. Before: all 47 old backups opened with the key kept outside Azure |
 | Load | `scripts/load.py` | **Partially verified** | Live: 100 devices for 40 s. Locally: the same for 45 minutes, 107,432 requests, all answered, 0 confirmed changes lost. 72 hours weren't run |
-| Security | [threat model](THREAT_MODEL.md) | **Partially verified** | 55 of 55 broken rules noticed; no secret in the history, no known hole in a dependency. Supabase's own security check: no errors, 15 warnings, [explained](DEPLOYMENT_REPORT.md#the-private-beta-28-december-2026). The hosted database would also accept a connection without encryption ("SSL enforcement" is off); our own programs always use it. No outside review |
+| Security | [threat model](THREAT_MODEL.md) | **Partially verified** | 55 of 55 broken rules noticed; no secret in the history, no known hole in a dependency. Supabase's own security check: no errors, 15 warnings, [explained](DEPLOYMENT_REPORT.md#the-private-beta-28-december-2026). The hosted database refuses connections without encryption since 28 December, 05:22 UTC; none of 75 requests failed during the change, and the live tests, both integrations and a restored backup (36 tables, 37,206 rows, 27 files) passed after it. No outside review |
 
 ## The earlier "unanswered requests"
 
@@ -90,7 +90,7 @@ Without documents and their images:
 
 ## Waiting for the owner
 
-A second factor for the administrator's account, which exists but has none, and at Supabase, GitHub and Vercel; a copy of the backups on a separate disk and the key in a password manager; reading the privacy notice. Until then the database refuses to create an invitation. One switch at Supabase: SSL enforcement.
+A second factor for the administrator's account, which exists but has none, and at Supabase, GitHub and Vercel; a copy of the backups on a separate disk and the key in a password manager; reading the privacy notice. Until then the database refuses to create an invitation.
 
 ## Cost
 

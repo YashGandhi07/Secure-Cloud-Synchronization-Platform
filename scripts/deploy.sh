@@ -10,6 +10,7 @@ trap 'tell failed' ERR
 scripts/supabase.sh link --project-ref "$ref"
 scripts/supabase.sh db push --remote --yes                 # every migration in one go or none of it; earlier data stays
 scripts/supabase.sh config push --yes
+scripts/supabase.sh ssl-enforcement update --enable-db-ssl-enforcement --remote --experimental --yes   # refuse unencrypted connections
 scripts/supabase.sh functions deploy --use-api --yes
 for _ in 1 2 3 4 5 6; do
   if curl -fsS --max-time 20 "$api/healthz" | grep -q '"database":true'; then tell deployed; echo "$version is live at $api"; exit 0; fi
