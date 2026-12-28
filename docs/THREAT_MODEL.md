@@ -79,14 +79,17 @@ flowchart LR
 
 ## What Supabase's own check says
 
-`scripts/supabase.sh db advisors --remote --type security`, 27 December 2026: no errors, 12 warnings.
+`scripts/supabase.sh db advisors --remote --type security`, 28 December 2026: no errors, 15 warnings.
 
 | Warning | Times | Answer |
 |---|---|---|
-| Signed-in people can call functions with higher rights | 9 | Intended: these functions *are* the interface, and each checks who is calling first. A test holds the list |
+| Signed-in people can call functions with higher rights | 11 | Intended: these functions *are* the interface, and each checks who is calling first. A test holds the list |
 | The same without signing in | 1 | Intended: `app_config` tells an application its public settings |
+| Passwords aren't checked against lists of leaked ones | 1 | Not on the Free plan (risk 1) |
 | `cloud.refuse` has no fixed search path | 1 | It has no higher rights and only raises an error |
 | `pg_net` is in the schema `public` | 1 | Where Supabase installs it. Left, since moving it means installing it again under the minute job |
+
+Not in that list: the hosted database also accepts connections without encryption (`scripts/supabase.sh ssl-enforcement get`). Our programs ask for encryption (`sslmode=require`), and a password never travels in clear text. Enforcing it restarts the database for a moment and waits for the owner.
 
 ## Reviewing it again
 

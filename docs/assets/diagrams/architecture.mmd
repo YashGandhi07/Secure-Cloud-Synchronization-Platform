@@ -1,0 +1,26 @@
+flowchart TB
+  A["Application on a person's device<br/>client library in Python, TypeScript or Swift<br/>local store, works offline"]
+  P["Management portal<br/>on the operator's computer,<br/>second factor required"]
+  subgraph S["Supabase, Canada (Free plan)"]
+    AU["Auth<br/>passwords, second factor, tokens"]
+    R["REST<br/>the listed functions only"]
+    E["Edge Functions<br/>api, files, account"]
+    RT["Realtime<br/>private channels"]
+    DB[("PostgreSQL<br/>rules as functions, row-level security,<br/>scheduled jobs")]
+    ST["Storage<br/>private bucket"]
+  end
+  G["GitHub Actions<br/>uptime, backup, restore test"]
+  M["Operator's Mac<br/>encrypted copies"]
+  A -->|"sign in"| AU
+  A -->|"push, pull"| R
+  A -->|"files"| E
+  RT -.->|"something changed"| A
+  P --> AU
+  P --> R
+  AU --> DB
+  R --> DB
+  E --> DB
+  E --> ST
+  DB -.-> RT
+  DB -->|"encrypted backup"| G
+  DB -->|"encrypted backup"| M
