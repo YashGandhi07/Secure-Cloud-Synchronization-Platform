@@ -1,6 +1,6 @@
 # Private beta
 
-For 5 to 10 invited adults who use the Notes application. Prepared on 27 December 2026. **Not open: nobody has been invited, and there are no users.** Numbers about use come only from the table described below; none is ever estimated or made up.
+For 5 to 10 invited adults who use the Notes application. Live since 28 December 2026, at https://yash-notes-beta.vercel.app. **Not open: no invitation exists, nobody has joined, and the portal refuses to make a code until the administrator has a second factor and has confirmed the rest below.** Numbers about use come only from the table described below; none is ever estimated or made up.
 
 ## How it works
 
@@ -38,10 +38,10 @@ The portal refuses to make one until every line under Beta, "Ready?" is true. Th
 3. The backups are on a disk away from the Mac, their key in the password manager.
 4. You have read the privacy notice and will keep to it.
 
-### Putting it live
+### Putting a change live
 
 1. Merge, then at once `scripts/deploy.sh euvbdriwwzyowwziirxg`: the restore test on GitHub needs `main` and the live project to have the same migrations. Then `python -m pytest tests/live`. It proves among other things that a forged address gets no more attempts at codes, and so uses up those of your own network for an hour: invite people after that.
-2. The page: `CLOUD_URL=https://euvbdriwwzyowwziirxg.supabase.co CLOUD_KEY=<publishable key> node examples/notes/serve.mjs build FOLDER`, then in that folder `vercel deploy --prod`. Leave Vercel's analytics off: the notice says there is none.
+2. The page: `CLOUD_URL=https://euvbdriwwzyowwziirxg.supabase.co CLOUD_KEY=<publishable key> node examples/notes/serve.mjs build FOLDER`, then in that folder `vercel deploy --prod` (project `personal-cloud-notes`). **The address is `yash-notes-beta.vercel.app`. `personal-cloud-notes.vercel.app` belongs to a stranger**: always send the whole link, and run `scripts/beta-check.py https://yash-notes-beta.vercel.app` after each deployment; it compares the page file by file. Leave Vercel's analytics off: the notice says there is none.
 3. Portal, Beta: confirm, invite one person, wait a day, then the others.
 
 ### Whom to invite, and what to write

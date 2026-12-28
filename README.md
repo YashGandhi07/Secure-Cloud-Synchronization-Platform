@@ -4,7 +4,7 @@ A small cloud for my own applications: accounts, offline-first synchronisation w
 
 An application saves locally first and works offline. Its changes reach the person's other devices about half a second after the server has them. If two devices change the same thing, both changes are kept where possible, and none is lost silently.
 
-**Status, 27 December 2026:** live, private, no users. Registration is closed; a [private beta](docs/BETA.md) by invitation is prepared and not open. Nobody outside has reviewed it. What is verified and what isn't: [the audit](docs/FINAL_ENGINEERING_AUDIT.md).
+**Status, 28 December 2026:** live, private, no users. Registration is closed; a [private beta](docs/BETA.md) by invitation is deployed but not open. Nobody outside has reviewed it. What is verified and what isn't: [the audit](docs/FINAL_ENGINEERING_AUDIT.md).
 
 ```bash
 scripts/dev.sh up              # a complete Supabase on this computer (needs Docker, Node 24, Python 3.12+)

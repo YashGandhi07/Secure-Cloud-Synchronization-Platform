@@ -4,7 +4,7 @@
 
 ## State
 
-Live on Supabase's Free plan, private, no real users. What is verified, partial or missing: [the audit](FINAL_ENGINEERING_AUDIT.md). A [private beta](BETA.md) is prepared, not open.
+Live on Supabase's Free plan, private, no real users. What is verified, partial or missing: [the audit](FINAL_ENGINEERING_AUDIT.md). A [private beta](BETA.md) is deployed since 28 December 2026 and closed: no invitation exists, and none can be made before the owner has done [four things](BETA.md#before-the-first-invitation).
 
 ## Left for you
 
