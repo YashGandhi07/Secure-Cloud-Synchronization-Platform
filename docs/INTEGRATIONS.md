@@ -6,7 +6,7 @@ Each application is its own repository, uses only the documented API, and keeps 
 |---|---|---|
 | NORTHFLINT | `bridges/northflint.py` runs its collector and sends CPU and memory readings. NORTHFLINT isn't changed and stays loopback-only | **Connected**, with its own credential (`metrics`). Runs while you run it |
 | IntegrityCore | `integritycore cloud URL` in its own repository, over the [verifier contract](API.md) | **Connected**: 24 copies correct, 0 wrong, 0 missing on 27 December 2026 |
-| Notes | `examples/notes`, the reference application, and what beta testers use | Local; the public page isn't deployed yet ([beta](BETA.md)) |
+| Notes | `examples/notes`, the reference application, and what beta testers use | Live at https://yash-notes-beta.vercel.app; nobody is invited yet ([beta](BETA.md)) |
 | LYRA | Not connected, by the owner's decision. The server refuses to synchronise it | Independent. Nothing in LYRA was changed |
 
 ## Running NORTHFLINT's bridge
@@ -24,8 +24,10 @@ the collector's JSON doesn't contain them. Showing cloud data inside NORTHFLINT 
 In the IntegrityCore folder:
 
 ```bash
-INTEGRITYCORE_CLOUD_TOKEN=$(cat ../personal-cloud/.tools/integrity-token) integritycore cloud https://euvbdriwwzyowwziirxg.supabase.co/functions/v1/api --publish
+INTEGRITYCORE_CLOUD_TOKEN=$(cat ../personal-cloud/.tools/integrity-token) integritycore cloud https://euvbdriwwzyowwziirxg.supabase.co/functions/v1/api --publish --wait 0 --backup-hours 26
 ```
+
+It also writes three new items. They are in no backup until the next one, so without `--backup-hours` it calls them missing.
 
 Reports, old and new, are in the portal under Data. To let GitHub do it daily, set the variable `CLOUD_URL` and the secret `INTEGRITYCORE_CLOUD_TOKEN` in IntegrityCore's
 repository; the commands are in its audit. PersonalCloud never calls it, and all of PersonalCloud's tests run without it.
