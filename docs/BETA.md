@@ -38,6 +38,22 @@ The portal refuses to make one until every line under Beta, "Ready?" is true. Th
 3. The backups are on a disk away from the Mac, their key in the password manager.
 4. You have read the privacy notice and will keep to it.
 
+### The owner's steps, about half an hour
+
+1. **Portal.** `.venv/bin/python portal/serve.py`, open http://127.0.0.1:8099, sign in. It shows a key for your authenticator app, asks for one code, then shows ten recovery codes **once**: put them in your password manager. If you don't know the password, set one in Supabase's dashboard under Authentication, Users.
+2. **Supabase, GitHub, Vercel.** In each account's settings, under security or authentication, switch on two-factor sign-in and keep its recovery codes in the password manager, too. If you sign in to Supabase or Vercel with GitHub, GitHub's second factor is the one that protects them; switch it on first.
+3. **Key.** `scripts/recovery-secret.sh copy`, paste into a new entry of the password manager within a minute, then copy it from there and run `scripts/recovery-secret.sh verify`. Without this key no backup can be read.
+4. **Disk.** `scripts/mac-backup.sh` (Docker has to run). Connect the disk, then with its name for `DISK`:
+
+   ```bash
+   rsync -a --delete ~/PersonalCloud-Backups/ /Volumes/DISK/PersonalCloud-Backups/
+   diff -r ~/PersonalCloud-Backups /Volumes/DISK/PersonalCloud-Backups && echo identical
+   ```
+
+   Unplug it and keep it somewhere else. The archives are encrypted; the key must not be on the disk.
+5. **Privacy notice.** Read https://yash-notes-beta.vercel.app/privacy as if you were a tester. It is a promise in your name.
+6. **Confirm** the four lines in the portal under Beta. Only then "Invite somebody" works.
+
 ### Putting a change live
 
 1. Merge, then at once `scripts/deploy.sh euvbdriwwzyowwziirxg`: the restore test on GitHub needs `main` and the live project to have the same migrations. Then `python -m pytest tests/live`. It proves among other things that a forged address gets no more attempts at codes, and so uses up those of your own network for an hour: invite people after that.

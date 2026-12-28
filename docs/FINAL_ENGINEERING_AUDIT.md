@@ -1,6 +1,6 @@
 # Final engineering audit
 
-27 December 2026. The project about itself; nobody outside has reviewed it. No personal data or keys are in this file.
+28 December 2026. The project about itself; nobody outside has reviewed it. No personal data or keys are in this file.
 
 - **Verified:** tried, with the evidence named
 - **Partially verified:** works, but a part was never tried or is missing
@@ -28,10 +28,10 @@ For somebody who checks this from outside: [review guide](REVIEW.md).
 | Reference application | `examples/notes` | **Verified** | by hand in Chrome with two devices |
 | Isolation of people | policies, functions | **Verified** | `test_the_database_itself_separates_people`, `tests/live` |
 | Portal | `portal/`, `public.admin` | **Partially verified** | Every section opened locally with an administrator and second factor; the functions behind it are tested. No automatic tests of the page; never signed in to on the live project, since the administrator's account is yours to make |
-| Monitoring and incidents | `cloud.watch` | **Verified** | `test_problems_become_incidents_and_end`; live, all 1,861 runs of the four jobs succeeded until 18:39 UTC on 27 December |
+| Monitoring and incidents | `cloud.watch` | **Verified** | `test_problems_become_incidents_and_end`; live, all 2,907 runs of the scheduled jobs in the 24 hours until 04:56 UTC on 28 December succeeded; 825 requests, 0 failed, no open incident |
 | Watching from outside | `watch.yml`, `scripts/backup-timer.sh` | **Verified** | GitHub starts only a few of its scheduled runs, so the Mac asks, too. On 27 December at 20:56 UTC the timer started a backup with nobody involved ([run](https://github.com/YashGandhi07/personal-cloud/actions/runs/52170272178)): 32 tables, 33,383 rows and 21 files, restored without a difference at GitHub and again from nothing on the Mac. Not seen yet: a backup started because its 11 hours were over, without the time being moved |
 | Consistency check | `…consistency.sql` | **Verified** | each fault caused in a test; first live run without finding |
-| Backups | `backup/cloud_backup.py` | **Verified** | restored and compared each time; last at GitHub on 27 December: 32 tables, 33,383 rows, 21 files |
+| Backups | `backup/cloud_backup.py` | **Verified** | restored and compared each time; last at GitHub on 28 December, after the beta was deployed: 36 tables, 36,330 rows, 24 files ([run](https://github.com/YashGandhi07/personal-cloud/actions/runs/52217973554)) |
 | Recovery with devices | clients, `restored_at` | **Verified** locally | in three languages |
 | Recovery from a total loss | `scripts/recovery-exercise.py` | **Partially verified** | From nothing, with the archive and the key only: 10 s, 33,384 rows and 21 files without a difference, sign-in works. In a new *hosted* project it was not tried |
 | Failed deployments | `scripts/deploy.sh` | **Verified** | failing migration, killed connection, failed release: `test_deploy.py` |
@@ -40,7 +40,7 @@ For somebody who checks this from outside: [review guide](REVIEW.md).
 | Migration from Azure | `scripts/move-from-azure.py` | **Verified** | 25,499 rows and 12 files identical |
 | Retiring Azure | both resource groups | **Verified** | Deleted on 27 December after approval; the subscription has no resource left. Before: all 47 old backups opened with the key kept outside Azure |
 | Load | `scripts/load.py` | **Partially verified** | Live: 100 devices for 40 s. Locally: the same for 45 minutes, 107,432 requests, all answered, 0 confirmed changes lost. 72 hours weren't run |
-| Security | [threat model](THREAT_MODEL.md) | **Partially verified** | 55 of 55 broken rules noticed; no secret in the history, no known hole in a dependency, Supabase's own security check without errors; no outside review |
+| Security | [threat model](THREAT_MODEL.md) | **Partially verified** | 55 of 55 broken rules noticed; no secret in the history, no known hole in a dependency. Supabase's own security check: no errors, 15 warnings, [explained](DEPLOYMENT_REPORT.md#the-private-beta-28-december-2026). The hosted database would also accept a connection without encryption ("SSL enforcement" is off); our own programs always use it. No outside review |
 
 ## The earlier "unanswered requests"
 
@@ -56,27 +56,28 @@ load). On Supabase nothing waits that way any more, and the load test counts: 1,
 | `python scripts/load.py --local --seconds 2700` | 53,716 pushes and as many pulls, every answer 200; P99 34 ms, worst 79 ms; 0 confirmed changes lost |
 | `python scripts/recovery-exercise.py` | different: none, 10 s |
 | `python scripts/mutants.py` | 55 of 55 caught |
-| `python -m pytest tests/live` | 6 passed |
+| `python -m pytest tests/live` | 7 passed, 28 December |
+| `python scripts/beta-check.py https://yash-notes-beta.vercel.app` | 10 of 10, 28 December |
 | `scripts/two-devices.sh --github` | [PASS](https://github.com/YashGandhi07/personal-cloud/actions/runs/52053556291) |
 | Backup and restore at GitHub | [success](https://github.com/YashGandhi07/personal-cloud/actions/runs/52148331766) |
 | CI on `main` | [all runs](https://github.com/YashGandhi07/personal-cloud/actions/workflows/ci.yml?query=branch%3Amain) |
 
 ## The code, measured
 
-Without documents:
+Without documents and their images:
 
 | | Files | Lines |
 |---|---|---|
-| Python (client, backup, scripts, tests) | 24 | 3,807 |
-| SQL | 6 | 918 |
-| TypeScript | 7 | 784 |
-| Swift | 5 | 650 |
-| JavaScript | 3 | 377 |
+| Python (client, backup, scripts, tests) | 27 | 4,132 |
+| SQL | 7 | 1,131 |
+| TypeScript | 7 | 825 |
+| Swift | 5 | 654 |
+| JavaScript | 3 | 457 |
 | Shell | 7 | 129 |
 | Workflows | 6 | 146 |
 
-- **Repeated code** (jscpd): 6 lines, 0.09%. It doesn't see that three clients have the same logic in three languages; that repetition is intended.
-- **Complexity** (radon, Python): 4.3 on average. Highest: one random history in the tests, 31. In the client `_push`, 17; the former `_receive`, 27, was split into receiving and settling.
+- **Repeated code** (jscpd, 27 December): 6 lines, 0.09%. It doesn't see that three clients have the same logic in three languages; that repetition is intended.
+- **Complexity** (radon, Python, 27 December): 4.3 on average. Highest: one random history in the tests, 31. In the client `_push`, 17; the former `_receive`, 27, was split into receiving and settling.
 - **Coverage:** 92% of the Python client. Lines of SQL, TypeScript, Swift and of programs run as processes aren't measured; the mutants test the SQL rules.
 - **Azure:** its 59 files were removed; tag `azure-final`.
 
@@ -89,9 +90,9 @@ Without documents:
 
 ## Waiting for the owner
 
-The administrator's account; a copy of the backups on a separate disk and the key in a password manager; two-factor sign-in at Supabase and GitHub.
+A second factor for the administrator's account, which exists but has none, and at Supabase, GitHub and Vercel; a copy of the backups on a separate disk and the key in a password manager; reading the privacy notice. Until then the database refuses to create an invitation. One switch at Supabase: SSL enforcement.
 
 ## Cost
 
 $0 out of pocket. Supabase is the only backend; GitHub runs tests and keeps the twelve-hourly backups.
-GitHub minutes used in December until the 27th, by adding up every job of both projects: 481 of 2,000 (minutes on a Mac count ten times). Supabase is on the Free plan without a payment method, GitHub within its free minutes, and nothing is left at Azure.
+GitHub minutes used in December until the 28th at 04:20 UTC, by adding up every job in the private repositories: 1,562 of 2,000 (minutes on a Mac count ten times). Supabase is on the Free plan without a payment method, GitHub within its free minutes, and nothing is left at Azure.
