@@ -26,4 +26,4 @@ a { color: var(--accent); }
 #notes { list-style: none; padding: 0; display: grid; gap: 1rem; }
 #notes li { border-top: 1px solid var(--line); padding-top: .75rem; display: grid; grid-template-columns: 1fr auto; gap: .4rem; }
 #notes h2 { font-size: 1rem; margin: 0; overflow-wrap: anywhere; }
-#notes textarea { grid-column: 1 / -1; min-height: 5rem; resize: vertical; }
+#notes textarea { grid-column: 1 / -1; min-height: 5rem; field-sizing: content; resize: vertical; }
