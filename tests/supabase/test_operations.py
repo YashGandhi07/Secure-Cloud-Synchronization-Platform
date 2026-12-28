@@ -117,6 +117,10 @@ def test_integrity_checks_read_back_what_they_wrote(credential, owner):
     r = api("GET", where + "/restored", secret)
     assert r.data == data and r.headers["X-Drill"]
     assert api("GET", where + "/database", credential("northflint", "verify")).status == 404
+    # Only the newest restored copy is kept, or every backup would add another one for ever.
+    assert api("POST", "/v1/backup/done", credential("platform", "backup"), done).status == 200
+    assert owner.execute("select count(*) from cloud.restored_canaries").fetchone() == (1,)
+    assert api("GET", where + "/restored", secret).headers["X-Drill"] > r.headers["X-Drill"]
     # Damage in storage is visible, not hidden.
     owner.execute("update cloud.canaries set body = 'damaged'")
     assert api("GET", where + "/database", secret).data != data
