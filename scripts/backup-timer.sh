@@ -6,7 +6,7 @@ set -euo pipefail
 name=com.personalcloud.backup-timer file=$HOME/Library/LaunchAgents/$name.plist log=$HOME/Library/Logs/personalcloud-backup-timer.log
 owner=YashGandhi07 gh=$(command -v gh)
 # No path inside Documents: macOS doesn't let background jobs read there.
-ask="date -u; GH_TOKEN=\$($gh auth token --user $owner) $gh workflow run watch.yml --repo $owner/personal-cloud -f backup=false"
+ask="date -u; GH_TOKEN=\$($gh auth token --user $owner) $gh workflow run watch.yml --repo $owner/Secure-Cloud-Synchronization-Platform -f backup=false"
 case "${1:-}" in
   install)
     mkdir -p "$(dirname "$file")"

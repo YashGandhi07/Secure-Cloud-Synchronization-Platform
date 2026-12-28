@@ -29,9 +29,9 @@ For somebody who checks this from outside: [review guide](REVIEW.md).
 | Isolation of people | policies, functions | **Verified** | `test_the_database_itself_separates_people`, `tests/live` |
 | Portal | `portal/`, `public.admin` | **Partially verified** | Every section opened locally with an administrator and second factor; the functions behind it are tested. No automatic tests of the page; never signed in to on the live project, since the administrator's account is yours to make |
 | Monitoring and incidents | `cloud.watch` | **Verified** | `test_problems_become_incidents_and_end`; live, all 2,907 runs of the scheduled jobs in the 24 hours until 04:56 UTC on 28 December succeeded; 825 requests, 0 failed, no open incident |
-| Watching from outside | `watch.yml`, `scripts/backup-timer.sh` | **Verified** | GitHub starts only a few of its scheduled runs, so the Mac asks, too. On 27 December at 20:56 UTC the timer started a backup with nobody involved ([run](https://github.com/YashGandhi07/personal-cloud/actions/runs/52170272178)): 32 tables, 33,383 rows and 21 files, restored without a difference at GitHub and again from nothing on the Mac. Not seen yet: a backup started because its 11 hours were over, without the time being moved |
+| Watching from outside | `watch.yml`, `scripts/backup-timer.sh` | **Verified** | GitHub starts only a few of its scheduled runs, so the Mac asks, too. On 27 December at 20:56 UTC the timer started a backup with nobody involved ([run](https://github.com/YashGandhi07/Secure-Cloud-Synchronization-Platform/actions/runs/52170272178)): 32 tables, 33,383 rows and 21 files, restored without a difference at GitHub and again from nothing on the Mac. Not seen yet: a backup started because its 11 hours were over, without the time being moved |
 | Consistency check | `…consistency.sql` | **Verified** | each fault caused in a test; first live run without finding |
-| Backups | `backup/cloud_backup.py` | **Verified** | restored and compared each time; last at GitHub on 28 December, after the beta was deployed: 36 tables, 36,330 rows, 24 files ([run](https://github.com/YashGandhi07/personal-cloud/actions/runs/52217973554)) |
+| Backups | `backup/cloud_backup.py` | **Verified** | restored and compared each time; last at GitHub on 28 December, after the beta was deployed: 36 tables, 36,330 rows, 24 files ([run](https://github.com/YashGandhi07/Secure-Cloud-Synchronization-Platform/actions/runs/52217973554)) |
 | Recovery with devices | clients, `restored_at` | **Verified** locally | in three languages |
 | Recovery from a total loss | `scripts/recovery-exercise.py` | **Partially verified** | From nothing, with the archive and the key only: 10 s, 33,384 rows and 21 files without a difference, sign-in works. In a new *hosted* project it was not tried |
 | Failed deployments | `scripts/deploy.sh` | **Verified** | failing migration, killed connection, failed release: `test_deploy.py` |
@@ -58,9 +58,9 @@ load). On Supabase nothing waits that way any more, and the load test counts: 1,
 | `python scripts/mutants.py` | 55 of 55 caught |
 | `python -m pytest tests/live` | 7 passed, 28 December |
 | `python scripts/beta-check.py https://yash-notes-beta.vercel.app` | 10 of 10, 28 December |
-| `scripts/two-devices.sh --github` | [PASS](https://github.com/YashGandhi07/personal-cloud/actions/runs/52053556291) |
-| Backup and restore at GitHub | [success](https://github.com/YashGandhi07/personal-cloud/actions/runs/52148331766) |
-| CI on `main` | [all runs](https://github.com/YashGandhi07/personal-cloud/actions/workflows/ci.yml?query=branch%3Amain) |
+| `scripts/two-devices.sh --github` | [PASS](https://github.com/YashGandhi07/Secure-Cloud-Synchronization-Platform/actions/runs/52053556291) |
+| Backup and restore at GitHub | [success](https://github.com/YashGandhi07/Secure-Cloud-Synchronization-Platform/actions/runs/52148331766) |
+| CI on `main` | [all runs](https://github.com/YashGandhi07/Secure-Cloud-Synchronization-Platform/actions/workflows/ci.yml?query=branch%3Amain) |
 
 ## The code, measured
 
