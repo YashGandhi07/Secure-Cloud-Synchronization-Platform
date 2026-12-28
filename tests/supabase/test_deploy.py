@@ -53,7 +53,7 @@ def test_a_migration_killed_half_way_leaves_nothing(migrate, owner, ana):
     assert ana.rpc("me").status == 200
 
 
-@pytest.mark.parametrize("broken, steps", [("db", ["link", "db"]), ("functions", ["link", "db", "config", "functions"])])
+@pytest.mark.parametrize("broken, steps", [("db", ["link", "db"]), ("functions", ["link", "db", "config", "ssl-enforcement", "functions"])])
 def test_a_failed_release_stops_and_is_reported(tmp_path, broken, steps):
     (tmp_path / "scripts").mkdir()
     shutil.copy(ROOT / "scripts/deploy.sh", tmp_path / "scripts")
