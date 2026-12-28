@@ -22,7 +22,7 @@ Docker, Node 22 and Python 3.13 or newer; nothing here touches the live project.
 
 | Command | Expect | About |
 |---|---|---|
-| `scripts/dev.sh test` | 138 passed; without Swift one is skipped | 2 min, longer at first |
+| `scripts/dev.sh test` | 139 passed; without Swift one is skipped | 2 min, longer at first |
 | `.venv/bin/python tests/scenarios.py --count 1000` | `failed: 0` | 20 s to 90 s |
 | `.venv/bin/python scripts/mutants.py` | `55 of 55 caught`: each rule is broken on purpose, and a test must notice | several minutes |
 | `.venv/bin/python scripts/load.py --local --seconds 60` | `acknowledged changes lost: 0` | 1 min |

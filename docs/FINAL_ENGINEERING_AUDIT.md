@@ -51,7 +51,7 @@ load). On Supabase nothing waits that way any more, and the load test counts: 1,
 
 | Command | Result |
 |---|---|
-| `scripts/dev.sh test` | 138 passed, 99 s |
+| `scripts/dev.sh test` | 139 passed |
 | `python tests/scenarios.py --count 10000 --first 60000` | failed: 0, 198 s |
 | `python scripts/load.py --local --seconds 2700` | 53,716 pushes and as many pulls, every answer 200; P99 34 ms, worst 79 ms; 0 confirmed changes lost |
 | `python scripts/recovery-exercise.py` | different: none, 10 s |

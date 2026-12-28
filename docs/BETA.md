@@ -40,9 +40,18 @@ The portal refuses to make one until every line under Beta, "Ready?" is true. Th
 
 ### Putting it live
 
-1. Merge, then at once `scripts/deploy.sh euvbdriwwzyowwziirxg`: the restore test on GitHub needs `main` and the live project to have the same migrations. Then `python -m pytest tests/live`.
+1. Merge, then at once `scripts/deploy.sh euvbdriwwzyowwziirxg`: the restore test on GitHub needs `main` and the live project to have the same migrations. Then `python -m pytest tests/live`. It proves among other things that a forged address gets no more attempts at codes, and so uses up those of your own network for an hour: invite people after that.
 2. The page: `CLOUD_URL=https://euvbdriwwzyowwziirxg.supabase.co CLOUD_KEY=<publishable key> node examples/notes/serve.mjs build FOLDER`, then in that folder `vercel deploy --prod`. Leave Vercel's analytics off: the notice says there is none.
 3. Portal, Beta: confirm, invite one person, wait a day, then the others.
+
+### Whom to invite, and what to write
+
+Real people you know, 18 or older, who would use a notes application anyway. Send the code to one person, privately. For example:
+
+> I'm testing a small notes application I built, and I'd like you to try it for a few weeks. It's free, and there is no obligation. Please read the privacy notice first: PAGE/privacy. The important part: I could technically read your notes, so write nothing sensitive.
+> Open PAGE, choose the invitation code, and enter CODE. It works once, for 7 days. Tell me what annoys you with "Send feedback". You can download or delete everything yourself at any time.
+
+Never invite made-up people to fill the places, and write "0 testers" for as long as that is true.
 
 ## What you promise, and what it takes
 

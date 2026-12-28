@@ -40,6 +40,9 @@ export function base64(data: Uint8Array): string {
 }
 export const bytes = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 
+/** Who is calling, for counting attempts. Whoever calls can write X-Forwarded-For; the first header is set by Cloudflare, in front of every Supabase project. */
+export const address = (req: Request) => req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "";
+
 export function token(req: Request): string {
   const [scheme, value] = (req.headers.get("Authorization") ?? "").split(" ");
   if (scheme.toLowerCase() !== "bearer" || !value) throw new Refused(401, "Sign in first.");

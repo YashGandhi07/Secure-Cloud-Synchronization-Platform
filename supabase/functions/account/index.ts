@@ -1,5 +1,5 @@
 // What a person may do to their own account, but only the server can carry out.
-import { call, json, person, Refused, serve, server, token } from "../_shared/server.ts";
+import { address, call, json, person, Refused, serve, server, token } from "../_shared/server.ts";
 
 serve("account", async (req, path) => {
   // POST /account/join {"code", "email", "password", "notice", "adult"} and /account/reset {"code", "password"}: with a code from the administrator, not signed in.
@@ -9,7 +9,7 @@ serve("account", async (req, path) => {
     if (typeof password !== "string" || password.length < 12 || size > 72) throw new Refused(422, "The password needs 12 to 72 characters.");
     if (join && (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) throw new Refused(422, "That isn't an email address.");
     if (join && (adult !== true || typeof notice !== "string" || !/^[a-z0-9-]{1,40}$/.test(notice))) throw new Refused(422, "Please confirm your age and the privacy notice.");
-    const good = await call("code_check", { code: String(code ?? ""), kind: path[0], client: req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "" });
+    const good = await call("code_check", { code: String(code ?? ""), kind: path[0], client: address(req) });
     if (join) {
       // The database uses the code up while the account is made (cloud.joined), so nothing has to be undone when this fails.
       await server("/auth/v1/admin/users", "POST", { email, password, email_confirm: true, user_metadata: { beta_code: good.id, beta_notice: notice } });

@@ -91,6 +91,12 @@ def test_codes_cannot_be_guessed_at_length(boss, owner):
     assert join(code).status == 429
 
 
+def test_a_forged_address_gives_no_new_attempts(boss, owner):
+    def attempt(n):
+        return http("POST", "/functions/v1/account/join", {"code": "x", "email": "a@example.org", "password": PASSWORD, "notice": "beta-1", "adult": True}, headers={"CF-Connecting-IP": "192.0.2.1", "X-Forwarded-For": f"198.51.100.{n}"}).status
+    assert [attempt(n) for n in range(21)] == [400] * 20 + [429]
+
+
 def test_a_forgotten_password(boss, owner):
     ready(owner, boss)
     ana = joined(boss, "ana@example.org")

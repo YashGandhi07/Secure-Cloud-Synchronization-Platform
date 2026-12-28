@@ -8,7 +8,7 @@ An application saves locally first and works offline. Its changes reach the pers
 
 ```bash
 scripts/dev.sh up              # a complete Supabase on this computer (needs Docker, Node 24, Python 3.12+)
-scripts/dev.sh test            # 138 tests against it
+scripts/dev.sh test            # 139 tests against it
 scripts/dev.sh account ana     # a made-up account to try things with; "account boss admin" for the portal
 node examples/notes/serve.mjs  # an example application; open it twice, the second time with ?device=2
 scripts/dev.sh portal          # the management portal: http://127.0.0.1:8099
