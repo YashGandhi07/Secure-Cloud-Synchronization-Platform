@@ -1,0 +1,72 @@
+erDiagram
+  users["auth.users (Supabase)"] {
+    uuid id PK
+  }
+  apps {
+    text id PK
+    text name
+    text sync_mode
+    text min_version
+    text latest_version
+    jsonb config
+    timestamptz updated_at
+  }
+  devices {
+    uuid session_id PK, FK
+    uuid user_id FK
+    text name
+    text app
+    timestamptz last_seen_at
+  }
+  consents {
+    uuid user_id PK, FK
+    text app PK, FK
+    text policy_version
+    timestamptz granted_at
+    timestamptz revoked_at
+  }
+  sync_heads {
+    uuid user_id PK, FK
+    text app PK, FK
+    bigint head
+    timestamptz updated_at
+  }
+  sync_items {
+    uuid user_id PK, FK
+    text app PK, FK
+    uuid id PK
+    text kind
+    bytea body
+    integer version
+    bigint seq
+    boolean deleted
+    text_array blobs
+    timestamptz updated_at
+  }
+  sync_history {
+    uuid user_id PK, FK
+    text app PK, FK
+    uuid id PK, FK
+    integer version PK
+    text kind
+    bytea body
+    text_array blobs
+    timestamptz updated_at
+  }
+  blobs {
+    uuid user_id PK, FK
+    text app PK, FK
+    text sha256 PK
+    uuid object
+    integer bytes
+    boolean ready
+    timestamptz created_at
+  }
+  apps ||--o{ consents : ""
+  apps ||--o{ sync_items : ""
+  sync_items ||--o{ sync_history : ""
+  users ||--o{ blobs : ""
+  users ||--o{ consents : ""
+  users ||--o{ devices : ""
+  users ||--o{ sync_heads : ""
+  users ||--o{ sync_items : ""

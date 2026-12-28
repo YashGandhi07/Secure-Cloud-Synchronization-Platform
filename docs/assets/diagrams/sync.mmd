@@ -1,0 +1,22 @@
+sequenceDiagram
+  participant A as Device 1
+  participant S as Server (sync_push, sync_pull)
+  participant B as Device 2
+  Note over A: saved locally,<br/>marked as waiting
+  A->>S: push item, based on version 3
+  Note over S: checks session, limit and consent,<br/>locks the counter, writes version 4
+  S-->>A: applied, version 4
+  S-)B: "something changed", without content
+  B->>S: pull everything after my cursor
+  S-->>B: item, version 4
+  Note over A,B: Both change the same item while device 2 is offline
+  A->>S: push, based on version 4
+  S-->>A: applied, version 5
+  B->>S: push, based on version 4
+  S-->>B: conflict: nothing written, here is version 5
+  Note over B: merges field by field,<br/>version 4 is the common base
+  B->>S: push the merged item, based on version 5
+  S-->>B: applied, version 6
+  S-)A: "something changed"
+  A->>S: pull
+  S-->>A: merged item, version 6

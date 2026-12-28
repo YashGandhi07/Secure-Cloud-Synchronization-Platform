@@ -1,0 +1,17 @@
+flowchart TB
+  subgraph make["Make"]
+    direction LR
+    T["Older than 11 hours?<br/>GitHub or the Mac asks"] --> B["Read all tables in one snapshot,<br/>note rows and hash of each"] --> E["Encrypt with AES-256-GCM,<br/>key kept elsewhere"]
+  end
+  subgraph prove["Prove"]
+    direction LR
+    K["Archive: GitHub, 7 days,<br/>and the operator's Mac"] --> R["Restore into an empty,<br/>separate database"]
+  end
+  make --> prove
+  prove --> C{"Every table and<br/>file identical?"}
+  C -- "yes" --> G["Counts as a backup;<br/>applications show its time"]
+  C -- "no" --> X["Incident, and an<br/>email from GitHub"]
+  classDef bad fill:#fdeceb,stroke:#c22b2c,color:#191919
+  classDef good fill:#e9f5ea,stroke:#006c10,color:#191919
+  class X bad
+  class G good
