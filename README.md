@@ -1,4 +1,4 @@
-# PersonalCloud
+# PersonalCloud: Secure Cloud Synchronization Platform
 
 An offline-first synchronisation backend for my own applications, built on PostgreSQL and Supabase.
 

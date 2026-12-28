@@ -4,9 +4,9 @@ Everything needed to judge this project without asking its author. No keys or pe
 
 | | |
 |---|---|
-| Repository | `https://github.com/YashGandhi07/personal-cloud` (private: ask the owner for read access, or for an archive made with `git archive`) |
+| Repository | `https://github.com/YashGandhi07/Secure-Cloud-Synchronization-Platform` (private: ask the owner for read access, or for an archive made with `git archive`) |
 | Version | the tag `v1.0.0`; the [beta](BETA.md) came after it |
-| CI | [Actions](https://github.com/YashGandhi07/personal-cloud/actions/workflows/ci.yml): lint, all tests on a complete local Supabase, 1,000 new random histories, dependency and secret scan |
+| CI | [Actions](https://github.com/YashGandhi07/Secure-Cloud-Synchronization-Platform/actions/workflows/ci.yml): lint, all tests on a complete local Supabase, 1,000 new random histories, dependency and secret scan |
 | Live | `https://euvbdriwwzyowwziirxg.supabase.co/functions/v1/api/v1/uptime` answers without an account. Registration is closed |
 | How it was made | with an AI assistant, from the owner's requirements |
 

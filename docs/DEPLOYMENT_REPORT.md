@@ -32,7 +32,7 @@ Repeat the comparison: `scripts/move-from-azure.py`.
 | Two devices | [passed](BENCHMARKS.md) |
 | Backup and restore at GitHub | six times, five started by hand and one by the timer; all tables and files identical |
 | IntegrityCore | 42 copies correct, 0 wrong, 0 missing, 3 too new for a backup |
-| Scheduled runs of "Watch" | **irregular.** GitHub started two of the turns due on 27 December until 19:18 UTC (11:04 and 17:59, both passed), neither when a backup was due. Since then a timer on the Mac asks, too. On 27 December at 20:56 UTC the timer started a backup with nobody involved ([run](https://github.com/YashGandhi07/personal-cloud/actions/runs/52170272178)): 32 tables, 33,383 rows and 21 files, restored without a difference at GitHub and again from nothing on the Mac. For this one turn the timer had been set earlier and told to back up although the last one was only three hours old; its regular turn at 20:41 rightly made none |
+| Scheduled runs of "Watch" | **irregular.** GitHub started two of the turns due on 27 December until 19:18 UTC (11:04 and 17:59, both passed), neither when a backup was due. Since then a timer on the Mac asks, too. On 27 December at 20:56 UTC the timer started a backup with nobody involved ([run](https://github.com/YashGandhi07/Secure-Cloud-Synchronization-Platform/actions/runs/52170272178)): 32 tables, 33,383 rows and 21 files, restored without a difference at GitHub and again from nothing on the Mac. For this one turn the timer had been set earlier and told to back up although the last one was only three hours old; its regular turn at 20:41 rightly made none |
 
 ## The private beta, 28 December 2026
 
