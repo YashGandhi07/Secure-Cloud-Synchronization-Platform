@@ -38,7 +38,7 @@ def main(page):
     check("tables can't be reached", all(at(f"/rest/v1/{t}", **{"Accept-Profile": s})[0] in (401, 403, 404, 406) for t in ("codes", "feedback", "beta_members", "sync_items") for s in ("public", "cloud", "auth")))
     check("administration refuses strangers", all(at(f"/rest/v1/rpc/{f}", {"what": "state"})[0] in (401, 403, 404) for f in ("beta", "admin")))
     check("codes can't be checked directly", at("/rest/v1/rpc/code_check", {"code": "x", "kind": "join", "client": "x"})[0] in (401, 403, 404))
-    check("a wrong invitation is refused", at("/functions/v1/account/join", {"code": "wrong", "email": "nobody@test.invalid", "password": "x" * 20, "notice": "beta-1", "adult": True})[0] == 400)
+    check("a wrong invitation is refused", at("/functions/v1/account/join", {"code": "wrong", "email": "nobody@test.invalid", "password": "x" * 20, "notice": "beta-1", "adult": True})[0] in (400, 429))  # 429: tests/live has just used up the attempts
     status, up, _ = at("/functions/v1/api/v1/uptime")
     check("the project is up and healthy", status == 200 and all(json.loads(up).values()))
 
