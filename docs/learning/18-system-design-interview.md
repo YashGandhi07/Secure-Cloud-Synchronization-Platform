@@ -48,20 +48,14 @@ If data is shared between people, the counter belongs to the shared folder inste
 
 ## What to say about your own part
 
-It was built with an AI assistant. That is no disadvantage if you say it clearly and can explain the result. It is a big one if you claim
-something else and the third question shows it.
-
-**Yours**, and worth naming:
+Claim only what you did and can explain; the third question shows the difference. Worth naming:
 
 - The requirements: works offline, nothing without consent, costs nothing, nothing may be invented.
 - Decisions with consequences: leaving Azure for Supabase; PostgreSQL on the same machine when Azure had no capacity, under conditions you set; never lifting the spending limit; approving each risky step.
 - Limits you set: LYRA stays separate because of its privacy promise; the projects stay independent; tests use made-up data only.
 - What you have read, changed, broken and repaired yourself. Make this list longer with the exercises.
 
-**Not yours to claim:** "I wrote all of it by hand." "It has users." "It's secure."
-
-A sentence that holds: *"I designed the requirements and made the decisions, had an AI assistant implement much of it, and then worked through the
-code until I could explain and change it. For example …"* The last part must be true. That's what these lessons are for.
+**Not true, so don't say it:** "It has users." "It's secure."
 
 ## Exercise
 

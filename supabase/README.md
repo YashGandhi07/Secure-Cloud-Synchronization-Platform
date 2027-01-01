@@ -1,7 +1,9 @@
-# Supabase
+# Supabase project
 
-This directory holds the local configuration for your Supabase project, along with the migrations, functions, and seed data you add over time. Commit it to version control, but leave out local CLI state such as `.temp/` and any file with secrets, like `functions/.env`.
+| Path | Contents |
+|---|---|
+| `config.jsonc` | Settings of the local and the hosted project |
+| `migrations/` | Tables, functions, operations, backup role and beta, applied in order |
+| `functions/` | Edge Functions: `api`, `account` and `files`, with shared code in `_shared` |
 
-Run `supabase --help` to see what the CLI can do, or read the [local development guide](https://supabase.com/docs/guides/local-development).
-
-[Supabase](https://supabase.com) is an open source Postgres development platform.
+`scripts/dev.sh up` starts everything locally; `scripts/deploy.sh PROJECT_REF` applies it to a hosted project. Never edit a migration that has been deployed: add a new one. Files with secrets, such as `functions/.env`, stay out of git.

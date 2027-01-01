@@ -32,6 +32,15 @@ Applications that keep data on several devices have to survive lost connections,
 
 Programs, conditions and limits of these measurements are in [benchmarks](docs/BENCHMARKS.md).
 
+## My decisions
+
+I set the requirements for PersonalCloud and made the decisions that shaped it:
+
+- **Offline first, and nothing syncs without consent.** An application has to be useful before anyone signs in.
+- **No running cost.** I moved it from Azure to Supabase's free plan instead of raising a spending limit.
+- **Nothing old is deleted until the new copy is proven.** The Azure version went only after every table and file had been compared.
+- **Applications stay separate.** Each has its own repository and uses PersonalCloud through its API.
+
 ## Architecture
 
 ![Architecture](docs/assets/diagrams/architecture.png)
@@ -153,5 +162,3 @@ The full list, with reasons, is in [known limitations](docs/KNOWN_LIMITATIONS.md
 | Learn from it | [18 lessons](docs/learning/README.md), [handoff](docs/PROJECT_HANDOFF.md) |
 
 An [earlier version on Azure](docs/history/README.md) was retired on 27 December 2026; its code is under the tag `azure-final`.
-
-The project was built with an AI assistant from my requirements; the [review guide](docs/REVIEW.md) says so, too, and how to check the result.

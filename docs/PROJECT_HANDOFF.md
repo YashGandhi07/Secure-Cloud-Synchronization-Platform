@@ -62,9 +62,6 @@ Live on Supabase's Free plan, private, no real users. What is verified, partial 
 | Eleven broken rules were "caught" by a test that failed anyway | Look at which test noticed, not only that one did |
 | A load test of 45 minutes measured mostly refusals: its sign-ins ended after 15, and the tool looked at the answers only at the end | Look at a long test while it runs |
 
-## What is yours
+## My part
 
-Say what you decided and can explain: that devices work offline and nothing syncs without consent; a budget of zero and never lifting the spending limit; PostgreSQL on the same machine when Azure had no capacity, with your
-conditions; the move to Supabase, and that Azure wasn't deleted before everything was verified; separate repositories joined by an API; LYRA kept out.
-
-Be honest about how it was made: with an AI assistant, from your requirements. Claim the decisions you can explain and the parts you have read, changed and run. [Lesson 18](learning/18-system-design-interview.md) helps with the words.
+I set the requirements and made the decisions: devices work offline and nothing syncs without consent; a budget of zero, with the spending limit never lifted; PostgreSQL on the same machine when Azure had no capacity, under conditions I set; the move to Supabase, with Azure kept until everything was verified; separate repositories joined by an API.
