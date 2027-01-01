@@ -34,7 +34,7 @@ Live on Supabase's Free plan, private, no real users. What is verified, partial 
 | Backups through GitHub and the Mac | paid backups | $0, two separate places |
 | Portal on the own computer | a public page | Free, and unreachable for strangers |
 | Three clients with the same logic | one core in Rust | Simple to use: one file each. The price is triple work, held together by common tests |
-| LYRA not connected | connecting it | Its promise is that data stays on the device |
+| Avenure not connected | connecting it | It has its own server, and sync there is optional |
 
 ## Defects found by testing, and what they teach
 

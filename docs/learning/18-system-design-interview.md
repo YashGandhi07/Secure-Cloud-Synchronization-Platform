@@ -52,7 +52,7 @@ Claim only what you did and can explain; the third question shows the difference
 
 - The requirements: works offline, nothing without consent, costs nothing, nothing may be invented.
 - Decisions with consequences: leaving Azure for Supabase; PostgreSQL on the same machine when Azure had no capacity, under conditions you set; never lifting the spending limit; approving each risky step.
-- Limits you set: LYRA stays separate because of its privacy promise; the projects stay independent; tests use made-up data only.
+- Limits you set: the projects stay independent; tests use made-up data only.
 - What you have read, changed, broken and repaired yourself. Make this list longer with the exercises.
 
 **Not true, so don't say it:** "It has users." "It's secure."

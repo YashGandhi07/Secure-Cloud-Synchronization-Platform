@@ -32,8 +32,8 @@ Three facts are kept apart, because they aren't the same promise:
 | Backups | Encrypted copies, each restored and compared | GitHub and your Mac |
 | Watchers | One inside, one outside | database and GitHub |
 
-NORTHFLINT sends readings of computers to it. IntegrityCore checks from outside that it returns what was stored. LYRA is not
-connected, on purpose: its promise is that nothing leaves the device.
+NORTHFLINT sends readings of computers to it. IntegrityCore checks from outside that it returns what was stored. [Avenure](https://github.com/YashGandhi07/AI-Driven-Personal-Management-Platform)
+is not connected: it has its own server, and its sync is optional.
 
 ## Why build it, when iCloud exists?
 
